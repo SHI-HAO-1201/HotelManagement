@@ -1,0 +1,276 @@
+﻿@page
+@model HotelManagement.Pages.User.RoomsModel
+@{
+    ViewData["Title"] = "Danh sách phòng";
+    var nights = Math.Max(1, (Model.CheckOut.Date - Model.CheckIn.Date).Days);
+}
+
+<!-- Header trang danh sách phòng -->
+<section class="hero-luxury room-list-hero py-5">
+    <div class="hero-orb"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge gold-pill rounded-pill px-3 py-2 mb-3">
+                    <i class="bi bi-compass me-1"></i> HỆ THỐNG 60 PHÒNG NGHỈ HƯỚNG BIỂN & PHỐ
+                </span>
+                <h1 class="display-5 fw-bold text-white mb-2">
+                    Danh sách hạng phòng Aurelia Grand
+                </h1>
+                <p class="hero-subtext mb-0">
+                    Tất cả giá phòng đều đã bao gồm <strong>buffet sáng tại nhà hàng Tầng 2</strong>, nước suối – trà – cà phê mỗi ngày và đặc quyền sử dụng <strong>hồ bơi sân thượng Tầng 8</strong>.
+                </p>
+            </div>
+            <div class="col-lg-4">
+                <div class="p-3 rounded-4 hero-privilege-box text-white small">
+                    <div class="text-warning fw-bold mb-2"><i class="bi bi-shield-check me-1"></i>TIỆN NGHI TIÊU CHUẨN MỌI PHÒNG</div>
+                    <ul class="privilege-feature-list list-unstyled hero-subtext mb-0">
+                        <li><i class="bi bi-check-circle-fill"></i><span>Khóa từ thông minh</span></li>
+                        <li><i class="bi bi-check-circle-fill"></i><span>Wi-Fi tốc độ cao riêng từng tầng</span></li>
+                        <li><i class="bi bi-check-circle-fill"></i><span>Hệ thống PCCC tự động</span></li>
+                        <li><i class="bi bi-check-circle-fill"></i><span>Lễ tân hỗ trợ 24/7</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Thanh lọc phòng khung viền vàng -->
+<div class="container">
+    <div class="card quick-search-card p-4 bg-white">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-2 col-sm-6">
+                <label class="form-label small fw-semibold text-dark">Ngày nhận phòng</label>
+                <input type="date" name="CheckIn" class="form-control" value="@Model.CheckIn.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="form-label small fw-semibold text-dark">Ngày trả phòng</label>
+                <input type="date" name="CheckOut" class="form-control" value="@Model.CheckOut.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="form-label small fw-semibold text-dark">Số khách</label>
+                <select asp-for="Guests" class="form-select">
+                    <option value="0">Mọi sức chứa</option>
+                    <option value="1">1 người (phòng đơn)</option>
+                    <option value="2">2 người</option>
+                    <option value="3">2 người lớn + 1 trẻ em</option>
+                    <option value="4">4 người</option>
+                    <option value="5">Gia đình (5–6 người)</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="form-label small fw-semibold text-dark">Hạng phòng</label>
+                <select asp-for="Category" class="form-select">
+                    <option value="ALL">Tất cả 5 hạng phòng (60 phòng)</option>
+                    <option value="STANDARD">Standard City View (10 phòng)</option>
+                    <option value="SUPERIOR">Superior City View (10 phòng)</option>
+                    <option value="DELUXE">Deluxe Partial Ocean View (20 phòng)</option>
+                    <option value="PREMIER">Premier Ocean Front (15 phòng)</option>
+                    <option value="SUITE">Ocean Front Family / VIP Suite (5 phòng)</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="form-label small fw-semibold text-dark">Tầng</label>
+                <select asp-for="Floor" class="form-select">
+                    <option value="0">Tất cả tầng</option>
+                    <option value="3">Tầng 3</option>
+                    <option value="4">Tầng 4</option>
+                    <option value="5">Tầng 5</option>
+                    <option value="6">Tầng 6</option>
+                    <option value="7">Tầng 7</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="d-flex gap-2">
+                    <select asp-for="SortBy" class="form-select">
+                        <option value="">Sắp xếp: Tiêu chuẩn</option>
+                        <option value="price_asc">Giá: Thấp → Cao</option>
+                        <option value="price_desc">Giá: Cao → Thấp</option>
+                        <option value="area_desc">Diện tích rộng nhất</option>
+                    </select>
+                    <button type="submit" class="btn btn-dark px-3 fw-semibold flex-shrink-0">
+                        <i class="bi bi-funnel text-warning"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Thông tin kết quả tìm kiếm -->
+<section class="container-fluid room-catalog-section pt-5 pb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" data-reveal="up">
+        <div>
+            <span class="section-divider mb-1">Không gian lưu trú</span>
+            <h2 class="fw-bold mb-0">
+                Tìm thấy @Model.Rooms.Count phòng phù hợp
+                <span class="fs-6 fw-normal text-muted">(@nights đêm • từ @Model.CheckIn.ToString("dd/MM") đến @Model.CheckOut.ToString("dd/MM/yyyy"))</span>
+            </h2>
+        </div>
+        @if ((!string.IsNullOrEmpty(Model.Category) && Model.Category != "ALL") || Model.Guests != 0 || Model.Floor != 0 || !string.IsNullOrEmpty(Model.SortBy) || Model.CheckIn.Date != DateTime.Today || Model.CheckOut.Date != DateTime.Today.AddDays(1))
+        {
+            <a asp-page="/User/Rooms" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại bộ lọc
+            </a>
+        }
+    </div>
+
+    @if (!Model.Rooms.Any())
+    {
+        <div class="p-5 bg-white rounded-4 border text-center">
+            <i class="bi bi-search fs-1 text-warning mb-2 d-block"></i>
+            <h5 class="fw-bold">Không tìm thấy hạng phòng khớp bộ lọc</h5>
+            <p class="text-muted small">Bạn có thể chọn lại số lượng khách hoặc xem toàn bộ 60 phòng hiện có.</p>
+            <a asp-page="/User/Rooms" class="btn btn-dark rounded-pill px-4">Xem tất cả hạng phòng</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4 align-items-stretch">
+            @{ var idx = 0; }
+            @foreach (var room in Model.Rooms)
+            {
+                var delay = (idx % 3) * 100;
+                idx++;
+                var totalEstimate = room.PricePerNight * nights;
+
+                <div class="col-12 col-xxl-6" data-reveal="up" data-delay="@delay">
+                    <div class="room-catalog-card h-100">
+                        <div class="row g-0">
+                            <!-- Cột trái: Nhận diện hạng phòng -->
+                            <div class="col-lg-4 col-xxl-5">
+                                <div class="room-catalog-visual @room.VisualTheme h-100">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                        <span class="badge bg-warning text-dark fw-bold">@room.Badge</span>
+                                        <span class="badge @(room.IsAvailable ? "bg-success" : "bg-secondary")">
+                                            Tầng @room.Floor · Phòng @room.RoomNumber · @(room.IsAvailable ? "Còn trống" : "Đã đặt")
+                                        </span>
+                                    </div>
+    
+                                    <div class="my-4">
+                                        <i class="bi @room.IconClass fs-2 text-warning mb-2 d-block"></i>
+                                        <div class="small suite-meta">@room.VietnameseTitle</div>
+                                        <h3 class="fw-bold text-white mb-1">@room.Name</h3>
+                                        <div class="small suite-meta">
+                                            <i class="bi bi-layers me-1 text-warning"></i>Tầng @room.Floor • <strong>@room.AreaSqm m²</strong>
+                                        </div>
+                                    </div>
+    
+                                    <div class="small suite-meta pt-2 border-top border-light border-opacity-25">
+                                        <i class="bi bi-eye me-1 text-warning"></i>@room.ViewDescription
+                                    </div>
+                                </div>
+                            </div>
+    
+                            <!-- Cột giữa: Chi tiết giường ngủ, sức chứa & tiện nghi -->
+                            <div class="room-details-column col-lg-5 col-xxl-7 p-4 d-flex flex-column gap-4 border-end-lg">
+                                <div>
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <span class="room-spec-pill">
+                                            <i class="bi bi-people-fill text-warning me-1"></i>@room.CapacityText
+                                        </span>
+                                        <span class="room-spec-pill">
+                                            <i class="bi bi-arrows-angle-expand text-warning me-1"></i>Diện tích @room.AreaSqm m²
+                                        </span>
+                                    </div>
+    
+                                    <div class="mb-3 small">
+                                        <span class="text-muted">Cấu hình giường:</span>
+                                        <strong class="text-dark">@room.BedConfig</strong>
+                                    </div>
+    
+                                    <div class="small fw-semibold text-dark mb-2">Tiện nghi nổi bật trong phòng:</div>
+                                    <ul class="list-unstyled small text-muted row g-2 mb-0">
+                                        @foreach (var item in room.Highlights)
+                                        {
+                                            <li class="col-sm-6">
+                                                <i class="bi bi-check2-circle text-warning me-1"></i>@item
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+    
+                                <div class="pt-3 border-top d-flex flex-wrap gap-3 small text-muted">
+                                    <span><i class="bi bi-cup-hot text-warning me-1"></i>Gồm Buffet sáng</span>
+                                    <span><i class="bi bi-water text-warning me-1"></i>Hồ bơi sân thượng</span>
+                                    <span><i class="bi bi-wifi text-warning me-1"></i>Wi-Fi tốc độ cao</span>
+                                </div>
+                            </div>
+    
+                            <!-- Cột phải: Giá bán & Nút đặt phòng -->
+                            <div class="col-lg-3 col-xxl-12 p-4 bg-light bg-opacity-50 room-price-panel">
+                                <div class="room-price-layout">
+                                    <div class="room-price-main">
+                                        <div class="small text-muted">Khung giá tham khảo</div>
+                                        <div class="small fw-semibold text-secondary mb-2">@room.PriceRangeText / đêm</div>
+        
+                                        <div class="small text-muted">Giá ưu đãi trực tuyến</div>
+                                        <div class="room-price-amount fs-3 fw-bold text-warning lh-1 my-1">
+                                            @room.PricePerNight.ToString("N0")đ
+                                        </div>
+                                        <div class="small text-muted">/ đêm (đã gồm ăn sáng)</div>
+                                    </div>
+    
+                                    <div class="room-price-actions-column">
+                                        <div class="room-total-box small">
+                                            <div class="text-muted">Tạm tính @nights đêm:</div>
+                                            <div class="fw-bold text-dark fs-6">@totalEstimate.ToString("N0")đ</div>
+                                        </div>
+
+                                        <div class="room-booking-actions d-grid gap-2">
+                                            @if (room.IsAvailable)
+                                            {
+                                                <a asp-page="/User/BookRoom"
+                                                   asp-route-roomCode="@room.Code"
+                                                   asp-route-roomNumber="@room.RoomNumber"
+                                                   asp-route-checkIn="@Model.CheckIn.ToString("yyyy-MM-dd")"
+                                                   asp-route-checkOut="@Model.CheckOut.ToString("yyyy-MM-dd")"
+                                                   asp-route-guests="@Model.Guests"
+                                                   class="btn btn-dark rounded-pill fw-semibold py-2">
+                                                    Chọn & Đặt phòng <i class="bi bi-arrow-right ms-1 text-warning"></i>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-secondary rounded-pill fw-semibold py-2" disabled>
+                                                    Phòng đã được đặt
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- Lưu ý chính sách giá & tiện ích đi kèm -->
+<section class="container py-4" data-reveal="up">
+    <div class="vip-banner p-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-4">
+                <div class="fw-bold text-warning mb-1"><i class="bi bi-calendar-week me-2"></i>Chính sách giá theo mùa</div>
+                <p class="small hero-subtext mb-0">
+                    Bảng giá áp dụng cho ngày thường. Cuối tuần (Thứ 6 – Thứ 7) và mùa cao điểm du lịch biển (tháng 5 – tháng 8, lễ Tết) phụ thu 20% – 35%.
+                </p>
+            </div>
+            <div class="col-md-4">
+                <div class="fw-bold text-warning mb-1"><i class="bi bi-cup-straw me-2"></i>Quyền lợi đi kèm miễn phí</div>
+                <p class="small hero-subtext mb-0">
+                    Ăn sáng buffet tại nhà hàng Tầng 2 (06:30 – 09:30), 2 chai nước suối, trà, cà phê hòa tan mỗi ngày và sử dụng hồ bơi Sky Lounge Tầng 8.
+                </p>
+            </div>
+            <div class="col-md-4">
+                <div class="fw-bold text-warning mb-1"><i class="bi bi-arrow-up-circle me-2"></i>Nâng hạng phòng linh hoạt</div>
+                <p class="small hero-subtext mb-0">
+                    Khách đặt hạng Standard / Superior có thể yêu cầu nâng hạng trực tiếp lên phòng hướng biển khi nhận phòng tùy tình trạng trống.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
