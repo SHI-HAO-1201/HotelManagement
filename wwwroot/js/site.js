@@ -1,4 +1,69 @@
 ﻿document.addEventListener("DOMContentLoaded", function () {
+    const inventoryModalElement = document.getElementById("roomInventoryModal");
+    const inventoryModalBody = document.getElementById("roomInventoryModalBody");
+    const inventoryModalTitle = document.getElementById("roomInventoryModalTitle");
+
+    function clearPageTransitionEffects() {
+        document.getElementById("pageTransitionOverlay")?.classList.remove("is-leaving");
+        document.getElementById("pageTransitionBar")?.classList.remove("is-active");
+        document.querySelectorAll(".nav-link.is-clicked").forEach(function (link) {
+            link.classList.remove("is-clicked");
+        });
+    }
+
+    function closeRoomInventory() {
+        if (!inventoryModalElement) return;
+
+        if (inventoryModalElement.open) inventoryModalElement.close();
+        inventoryModalElement.classList.remove("is-open");
+        document.body.classList.remove("room-inventory-open");
+        clearPageTransitionEffects();
+    }
+
+    function openRoomInventory(trigger) {
+        if (!inventoryModalElement || !inventoryModalBody || !inventoryModalTitle) return;
+
+        const template = document.getElementById(trigger.dataset.inventoryTemplate);
+        if (!template) return;
+
+        inventoryModalTitle.textContent = `Vật dụng trong phòng ${trigger.dataset.roomNumber}`;
+        inventoryModalBody.replaceChildren(template.content.cloneNode(true));
+
+        if (typeof inventoryModalElement.showModal === "function") {
+            if (!inventoryModalElement.open) inventoryModalElement.showModal();
+        } else {
+            inventoryModalElement.classList.add("is-open");
+        }
+        document.body.classList.add("room-inventory-open");
+    }
+
+    inventoryModalElement?.querySelector(".room-inventory-close")?.addEventListener("click", closeRoomInventory);
+    inventoryModalElement?.addEventListener("close", function () {
+        document.body.classList.remove("room-inventory-open");
+        clearPageTransitionEffects();
+    });
+    inventoryModalElement?.addEventListener("click", function (event) {
+        if (event.target === inventoryModalElement) closeRoomInventory();
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && (inventoryModalElement?.open || inventoryModalElement?.classList.contains("is-open"))) {
+            closeRoomInventory();
+        }
+    });
+
+    document.querySelectorAll("[data-inventory-template]").forEach(function (trigger) {
+        trigger.addEventListener("dblclick", function () {
+            openRoomInventory(trigger);
+        });
+
+        trigger.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openRoomInventory(trigger);
+            }
+        });
+    });
+
     const progressBar = document.getElementById("pageTransitionBar");
     const overlay = document.getElementById("pageTransitionOverlay");
     const mainEl = document.querySelector("main");

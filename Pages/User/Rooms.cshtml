@@ -140,7 +140,11 @@
                         <div class="row g-0">
                             <!-- Cột trái: Nhận diện hạng phòng -->
                             <div class="col-lg-4 col-xxl-5">
-                                <div class="room-catalog-visual @room.VisualTheme h-100">
+                                <div class="room-catalog-visual @room.VisualTheme h-100 room-inventory-trigger"
+                                     role="button" tabindex="0" aria-haspopup="dialog"
+                                     aria-label="Nhấp đúp để xem toàn bộ vật dụng phòng @room.RoomNumber"
+                                     data-inventory-template="room-inventory-@room.RoomNumber"
+                                     data-room-number="@room.RoomNumber">
                                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                                         <span class="badge bg-warning text-dark fw-bold">@room.Badge</span>
                                         <span class="badge @(room.IsAvailable ? "bg-success" : "bg-secondary")">
@@ -160,6 +164,7 @@
                                     <div class="small suite-meta pt-2 border-top border-light border-opacity-25">
                                         <i class="bi bi-eye me-1 text-warning"></i>@room.ViewDescription
                                     </div>
+                                    <div class="room-inventory-hint"><i class="bi bi-hand-index-thumb me-1"></i>Nhấp đúp để xem vật dụng trong phòng</div>
                                 </div>
                             </div>
     
@@ -243,11 +248,49 @@
                             </div>
                         </div>
                     </div>
+
+                    <template id="room-inventory-@room.RoomNumber">
+                        <div class="room-inventory-summary d-flex flex-wrap gap-2 mb-3">
+                            <span class="room-spec-pill">Phòng @room.RoomNumber · Tầng @room.Floor</span>
+                            <span class="room-spec-pill">@room.Name</span>
+                            <span class="room-spec-pill">Sức chứa @room.MaxGuests khách</span>
+                        </div>
+                        @foreach (var group in room.InventoryItems.GroupBy(item => item.Category))
+                        {
+                            <section class="room-inventory-group mb-4">
+                                <h6 class="fw-bold text-dark border-bottom pb-2">@group.Key</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead><tr><th>Vật dụng / thiết bị</th><th class="text-end">Số lượng</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var item in group)
+                                            {
+                                                <tr><td>@item.Name</td><td class="text-end fw-semibold">@item.Quantity @item.Unit</td></tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        }
+                    </template>
                 </div>
             }
         </div>
     }
 </section>
+
+<dialog class="room-inventory-dialog" id="roomInventoryModal" aria-labelledby="roomInventoryModalTitle">
+    <div class="room-inventory-content">
+        <div class="room-inventory-header">
+            <div>
+                <div class="small text-warning fw-bold">DANH MỤC CƠ SỞ VẬT CHẤT</div>
+                <h5 class="fw-bold mb-0" id="roomInventoryModalTitle">Chi tiết vật dụng trong phòng</h5>
+            </div>
+            <button type="button" class="room-inventory-close" aria-label="Đóng">&times;</button>
+        </div>
+        <div class="room-inventory-body" id="roomInventoryModalBody"></div>
+    </div>
+</dialog>
 
 <!-- Lưu ý chính sách giá & tiện ích đi kèm -->
 <section class="container py-4" data-reveal="up">

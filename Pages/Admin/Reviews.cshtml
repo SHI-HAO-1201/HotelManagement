@@ -1,0 +1,16 @@
+@page
+@model HotelManagement.Pages.Admin.ReviewsModel
+@{
+    ViewData["Title"] = "Đánh giá khách hàng";
+}
+<div class="admin-page-heading mb-4">
+    <span class="admin-page-kicker">CHĂM SÓC KHÁCH HÀNG</span>
+    <h1 class="h3 fw-bold mb-1">Đánh giá khách hàng</h1>
+    <p class="text-muted mb-0">Nơi theo dõi phản hồi và chất lượng dịch vụ.</p>
+</div>
+<div class="admin-module-card text-center py-5">
+    <i class="bi bi-chat-square-heart text-warning fs-1 mb-3"></i>
+    <h2 class="h5 fw-bold">Chưa có đánh giá để hiển thị</h2>
+    <p class="text-muted mb-3">Khi có dữ liệu đánh giá, danh sách sẽ được hiển thị tại đây.</p>
+    <a asp-page="/User/Review" class="btn btn-outline-dark rounded-pill px-4">Mở trang gửi đánh giá</a>
+</div>
