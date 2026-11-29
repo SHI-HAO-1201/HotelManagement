@@ -1,0 +1,254 @@
+﻿@page
+@model HotelManagement.Pages.User.IndexModel
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<!-- Hero Banner -->
+<section class="hero-luxury">
+    <div class="hero-orb"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge gold-pill rounded-pill px-3 py-2 mb-3">
+                    <i class="bi bi-stars me-1"></i> BOUTIQUE & LUXURY HOSPITALITY
+                </span>
+                <h1 class="display-4 fw-bold text-white mb-3">
+                    Nghỉ dưỡng tinh tế giữa nhịp sống hiện đại
+                </h1>
+                <p class="lead hero-subtext mb-4">
+                    Mỗi căn phòng tại Aurelia Grand được thiết kế tối ưu ánh sáng tự nhiên, cách âm chuẩn mực và kết nối trọn vẹn với dịch vụ đặt phòng, lưu trú, hóa đơn trực tuyến.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-page="/User/Rooms" class="btn btn-warning btn-lg fw-semibold px-4 rounded-pill text-dark shadow">
+                        <i class="bi bi-door-open me-2"></i>Khám phá hạng phòng
+                    </a>
+                    <a asp-page="/User/MyStay" class="btn btn-outline-light btn-lg px-4 rounded-pill">
+                        <i class="bi bi-luggage me-2"></i>Theo dõi kỳ lưu trú
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block">
+                <div class="p-4 rounded-4 hero-privilege-box text-white">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-warning small fw-bold">ĐẶC QUYỀN LƯU TRÚ</span>
+                        <i class="bi bi-award text-warning fs-5"></i>
+                    </div>
+                    <h5 class="fw-bold text-white mb-3">Nhận phòng linh hoạt & Minh bạch</h5>
+                    <ul class="list-unstyled small hero-subtext d-flex flex-column gap-2 mb-0">
+                        <li><i class="bi bi-check2-circle text-warning me-2"></i>Cập nhật phòng trống theo thời gian thực</li>
+                        <li><i class="bi bi-check2-circle text-warning me-2"></i>Quản lý danh sách khách đi cùng dễ dàng</li>
+                        <li><i class="bi bi-check2-circle text-warning me-2"></i>Theo dõi chi phí phòng & dịch vụ rõ ràng</li>
+                        <li><i class="bi bi-check2-circle text-warning me-2"></i>Hỗ trợ concierge 24/7 suốt kỳ nghỉ</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Thanh tìm phòng nhanh -->
+<div class="container">
+    <div class="card quick-search-card p-4 bg-white">
+        <form method="get" asp-page="/User/Rooms" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-dark">Ngày nhận phòng</label>
+                <input type="date" name="checkIn" class="form-control" value="@Model.CheckIn.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-dark">Ngày trả phòng</label>
+                <input type="date" name="checkOut" class="form-control" value="@Model.CheckOut.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-dark">Số khách lưu trú</label>
+                <select name="guests" class="form-select">
+                    <option value="0">Mọi sức chứa</option>
+                    <option value="1">1 người (phòng đơn)</option>
+                    <option value="2" selected>2 người</option>
+                    <option value="3">2 người lớn + 1 trẻ em</option>
+                    <option value="4">4 người</option>
+                    <option value="5">Gia đình (5–6 người)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-dark w-100 py-2 fw-semibold">
+                    <i class="bi bi-search me-2 text-warning"></i>Kiểm tra phòng trống
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Con số ấn tượng -->
+<section class="container pt-5 mt-2 reveal-up">
+    <div class="row g-3">
+        <div class="col-6 col-md-3">
+            <div class="stat-box">
+                <div class="fs-2 fw-bold text-warning">@Model.TotalRoomCount</div>
+                <div class="small fw-medium text-muted">Phòng lưu trú</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-box">
+                <div class="fs-2 fw-bold text-dark">4.9 / 5</div>
+                <div class="small fw-medium text-muted">Điểm đánh giá từ khách hàng</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-box">
+                <div class="fs-2 fw-bold text-warning">24/7</div>
+                <div class="small fw-medium text-muted">Lễ tân & dịch vụ phòng</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-box">
+                <div class="fs-2 fw-bold text-dark">03 phút</div>
+                <div class="small fw-medium text-muted">Hoàn tất đặt phòng trực tuyến</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Hạng phòng nổi bật -->
+<section class="container py-5 reveal-up">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+            <span class="section-divider mb-1">Không gian nghỉ dưỡng</span>
+            <h2 class="fw-bold mb-0">Hạng phòng nổi bật</h2>
+        </div>
+        <a asp-page="/User/Rooms" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">
+            Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var roomType in Model.RoomTypes.Take(3))
+        {
+            <div class="col-md-4">
+                <div class="suite-card h-100 d-flex flex-column">
+                    <div class="suite-visual @roomType.VisualTheme">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-warning text-dark fw-bold">@roomType.Badge</span>
+                            <i class="bi @roomType.IconClass fs-4 text-warning"></i>
+                        </div>
+                        <div>
+                            <div class="small suite-meta">@roomType.FloorRange • @roomType.RoomCount phòng</div>
+                            <h4 class="fw-bold text-white mb-0">@roomType.Name</h4>
+                        </div>
+                    </div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="small text-muted"><i class="bi bi-people me-1"></i>Tối đa @roomType.MaxGuests khách</span>
+                            <span class="fw-bold text-warning fs-5">Từ @roomType.StartingPrice.ToString("N0")đ <small class="text-muted fw-normal fs-6">/ đêm</small></span>
+                        </div>
+                        <p class="text-muted small flex-grow-1">@roomType.ViewDescription</p>
+                        <div class="suite-tags d-flex flex-wrap gap-1 mb-3">
+                            <span>@roomType.MinArea–@roomType.MaxArea m²</span>
+                            @foreach (var highlight in roomType.Highlights.Take(2))
+                            {
+                                <span>@highlight</span>
+                            }
+                        </div>
+                        <a asp-page="/User/Rooms" asp-route-Category="@roomType.Code" class="btn btn-dark w-100 rounded-pill mt-auto">Xem phòng</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Dịch vụ & Tiện ích -->
+<section class="container py-4 reveal-up">
+    <div class="text-center mb-4">
+        <span class="section-divider mb-1">Trải nghiệm trọn vẹn</span>
+        <h2 class="fw-bold">Dịch vụ & Tiện ích nổi bật</h2>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="amenity-card h-100">
+                <div class="amenity-icon mb-3"><i class="bi bi-cup-hot"></i></div>
+                <h6 class="fw-bold">Nhà hàng & Buffet Sáng</h6>
+                <p class="text-muted small mb-0">Thực đơn món Việt và quốc tế thay đổi theo ngày, phục vụ từ 06:30 – 22:30.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="amenity-card h-100">
+                <div class="amenity-icon mb-3"><i class="bi bi-water"></i></div>
+                <h6 class="fw-bold">Hồ bơi & Lounge</h6>
+                <p class="text-muted small mb-0">Không gian thư giãn yên tĩnh với đồ uống mát lạnh và tầm nhìn thoáng đãng.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="amenity-card h-100">
+                <div class="amenity-icon mb-3"><i class="bi bi-heart-pulse"></i></div>
+                <h6 class="fw-bold">Spa & Fitness Center</h6>
+                <p class="text-muted small mb-0">Phòng tập hiện đại cùng liệu trình trị liệu phục hồi năng lượng sau chuyến đi.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="amenity-card h-100">
+                <div class="amenity-icon mb-3"><i class="bi bi-car-front"></i></div>
+                <h6 class="fw-bold">Đưa đón & Hỗ trợ 24/7</h6>
+                <p class="text-muted small mb-0">Hỗ trợ đặt xe, đăng ký khách lưu trú, xuất hóa đơn và gửi đánh giá nhanh.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Khối CTA & Cảm nhận khách hàng -->
+<section class="container py-5 reveal-up">
+    <div class="vip-banner p-4 p-md-5 mb-5">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge gold-pill rounded-pill px-3 py-1 mb-2">ƯU ĐÃI ĐẶT TRỰC TIẾP</span>
+                <h3 class="fw-bold text-white mb-2">Đặt phòng sớm – Giữ giá tốt & linh hoạt lịch trình</h3>
+                <p class="hero-subtext mb-0">
+                    Tra cứu nhanh mã đặt phòng trong mục <strong>Kỳ lưu trú</strong>, quản lý thông tin khách ở mục <strong>Khách lưu trú</strong> và xem chi tiết thanh toán tại <strong>Hóa đơn</strong>.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a asp-page="/User/BookRoom" class="btn btn-warning fw-semibold px-4 py-2 rounded-pill text-dark shadow">
+                    Bắt đầu đặt phòng <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @{ var revealDelay = 0; }
+        @foreach (var roomType in Model.RoomTypes.Where(roomType => roomType.Code is "DELUXE" or "PREMIER" or "SUITE"))
+        {
+            <div class="col-md-4" data-reveal="up" data-delay="@revealDelay">
+                <div class="suite-card h-100 d-flex flex-column">
+                    <div class="suite-visual @roomType.VisualTheme">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-warning text-dark fw-bold">@roomType.Badge</span>
+                            <i class="bi @roomType.IconClass fs-4 text-warning"></i>
+                        </div>
+                        <div>
+                            <div class="small suite-meta">@roomType.FloorRange • @roomType.RoomCount phòng • @roomType.MinArea–@roomType.MaxArea m²</div>
+                            <h4 class="fw-bold text-white mb-0">@roomType.Name</h4>
+                        </div>
+                    </div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="small text-muted"><i class="bi bi-people me-1"></i>Tối đa @roomType.MaxGuests khách</span>
+                            <span class="fw-bold text-warning fs-5">Từ @roomType.StartingPrice.ToString("N0")đ <small class="text-muted fw-normal fs-6">/ đêm</small></span>
+                        </div>
+                        <p class="text-muted small flex-grow-1">@roomType.ViewDescription</p>
+                        <div class="suite-tags d-flex flex-wrap gap-1 mb-3">
+                            <span>@roomType.RoomCount phòng</span>
+                            @foreach (var highlight in roomType.Highlights.Take(2))
+                            {
+                                <span>@highlight</span>
+                            }
+                        </div>
+                        <a asp-page="/User/Rooms" asp-route-Category="@roomType.Code" class="btn btn-dark w-100 rounded-pill mt-auto">Xem phòng</a>
+                    </div>
+                </div>
+            </div>
+            revealDelay += 150;
+        }
+    </div>
+</section>
