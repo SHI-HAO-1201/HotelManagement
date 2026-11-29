@@ -380,7 +380,7 @@ public class RoomsModel : PageModel
                     var guestAreaAdjustment = isSingleRoom ? -4 : isFamilyRoom ? 4 : isFourGuestRoom ? 2 : 0;
                     var roomArea = Math.Max(16, category.AreaSqm + guestAreaAdjustment + areaPriceTier * 2);
 
-                    individualRooms.Add(new RoomCategoryItem
+                    var individualRoom = new RoomCategoryItem
                     {
                         DisplayOrder = category.DisplayOrder * 1000 + roomNumber,
                         Code = category.Code,
@@ -424,12 +424,91 @@ public class RoomsModel : PageModel
                         VisualTheme = category.VisualTheme,
                         IconClass = category.IconClass,
                         Highlights = new List<string>(category.Highlights)
-                    });
+                    };
+                    individualRoom.InventoryItems = BuildInventoryItems(individualRoom);
+                    individualRooms.Add(individualRoom);
                 }
             }
         }
 
         return individualRooms;
+    }
+
+    private static List<RoomInventoryItem> BuildInventoryItems(RoomCategoryItem room)
+    {
+        var beds = room.BedConfig.Contains("2 giường", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+        var isSuite = room.Code == "SUITE";
+        var isFamily = room.IsFamilyRoom;
+        var drinkware = room.MaxGuests;
+
+        var items = new List<RoomInventoryItem>
+        {
+            new("Phòng ngủ", "Giường theo cấu hình phòng", beds, "cái"),
+            new("Phòng ngủ", "Đệm", beds, "cái"),
+            new("Phòng ngủ", "Bộ chăn ga", beds, "bộ"),
+            new("Phòng ngủ", "Gối", room.MaxGuests * 2, "cái"),
+            new("Phòng ngủ", "Tủ đầu giường", beds, "cái"),
+            new("Phòng ngủ", "Tủ quần áo", 1, "cái"),
+            new("Phòng ngủ", "Móc treo quần áo", isFamily ? 12 : 8, "cái"),
+            new("Phòng ngủ", "Bàn làm việc / trang điểm", 1, "cái"),
+            new("Phòng ngủ", "Ghế", isSuite ? 2 : 1, "cái"),
+            new("Phòng ngủ", "Kệ để hành lý", 1, "cái"),
+            new("Phòng ngủ", "Gương toàn thân", 1, "cái"),
+            new("Phòng ngủ", "Rèm cửa", 2, "bộ"),
+            new("Phòng ngủ", "Đèn ngủ", Math.Max(2, beds * 2), "cái"),
+            new("Phòng ngủ", "Thùng rác", 1, "cái"),
+            new("Điện tử & điện", "Smart TV", 1, "cái"),
+            new("Điện tử & điện", "Điều hòa", 1, "cái"),
+            new("Điện tử & điện", "Điều khiển TV", 1, "cái"),
+            new("Điện tử & điện", "Điều khiển điều hòa", 1, "cái"),
+            new("Điện tử & điện", "Tủ lạnh mini", 1, "cái"),
+            new("Điện tử & điện", "Két sắt điện tử", 1, "cái"),
+            new("Điện tử & điện", "Ấm siêu tốc", 1, "cái"),
+            new("Điện tử & điện", "Điện thoại bàn", 1, "cái"),
+            new("Đồ dùng phục vụ khách", "Cốc uống nước", drinkware, "cái"),
+            new("Đồ dùng phục vụ khách", "Ly uống trà / cà phê", drinkware, "cái"),
+            new("Đồ dùng phục vụ khách", "Khay trà", 1, "cái"),
+            new("Đồ dùng phục vụ khách", "Chai nước suối bổ sung mỗi ngày", 2, "chai/ngày"),
+            new("Phòng tắm", "Bồn cầu", 1, "cái"),
+            new("Phòng tắm", "Bồn rửa mặt", isSuite ? 2 : 1, "cái"),
+            new("Phòng tắm", "Vòi sen và bộ trộn nước", 1, "bộ"),
+            new("Phòng tắm", "Gương phòng tắm", isSuite ? 2 : 1, "cái"),
+            new("Phòng tắm", "Máy sấy tóc", 1, "cái"),
+            new("Phòng tắm", "Khăn tắm", room.MaxGuests + 1, "cái"),
+            new("Phòng tắm", "Khăn mặt", room.MaxGuests + 1, "cái"),
+            new("Phòng tắm", "Khăn tay", 2, "cái"),
+            new("Phòng tắm", "Thảm chân", 1, "cái"),
+            new("Phòng tắm", "Cốc đánh răng", drinkware, "cái"),
+            new("Phòng tắm", "Bộ amenities (xà phòng, dầu gội, sữa tắm)", room.MaxGuests, "bộ"),
+            new("Phòng tắm", "Giấy vệ sinh dự phòng", 2, "cuộn"),
+            new("Phòng tắm", "Thùng rác phòng tắm", 1, "cái"),
+            new("An toàn & tiện ích", "Khóa cửa thẻ từ", 1, "bộ"),
+            new("An toàn & tiện ích", "Mắt thần cửa", 1, "cái"),
+            new("An toàn & tiện ích", "Đầu báo khói", 1, "cái"),
+            new("An toàn & tiện ích", "Đầu phun chữa cháy tự động", 1, "cái"),
+            new("An toàn & tiện ích", "Sơ đồ thoát hiểm", 1, "tờ")
+        };
+
+        if (room.Code != "STANDARD")
+        {
+            items.Add(new("Ban công", "Bàn ban công", 1, "cái"));
+            items.Add(new("Ban công", "Ghế ban công", 2, "cái"));
+        }
+
+        if (isFamily)
+        {
+            items.Add(new("Phòng ngủ", "Sofa giường / giường phụ", 1, "cái"));
+        }
+
+        if (isSuite)
+        {
+            items.Add(new("Phòng tắm", "Bồn tắm nằm", 1, "cái"));
+            items.Add(new("Điện tử & điện", "Máy pha cà phê", 1, "cái"));
+            items.Add(new("Phòng khách", "Sofa tiếp khách", 1, "bộ"));
+            items.Add(new("Phòng khách", "Bàn trà", 1, "cái"));
+        }
+
+        return items;
     }
 }
 
@@ -457,4 +536,7 @@ public class RoomCategoryItem
     public string VisualTheme { get; set; } = "suite-visual-1";
     public string IconClass { get; set; } = "bi-door-open";
     public List<string> Highlights { get; set; } = new();
+    public List<RoomInventoryItem> InventoryItems { get; set; } = new();
 }
+
+public record RoomInventoryItem(string Category, string Name, int Quantity, string Unit);

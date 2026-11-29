@@ -1,4 +1,59 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.MaintenancesModel
 
-<h1>Maintenances</h1>
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <div class="text-warning fw-bold small">QUẢN LÝ CƠ SỞ VẬT CHẤT</div>
+            <h1 class="h2 fw-bold mb-1">Danh mục thiết bị theo phòng</h1>
+            <p class="text-muted mb-0">Tra cứu số lượng vật dụng làm căn cứ kiểm kê và ghi nhận bảo trì.</p>
+        </div>
+        <a asp-page="/Admin/Index" class="btn btn-outline-secondary">Quay lại quản trị</a>
+    </div>
+
+    <form method="get" class="card card-body shadow-sm mb-4">
+        <label for="RoomNumber" class="form-label fw-semibold">Chọn phòng cần kiểm tra</label>
+        <div class="d-flex flex-wrap gap-2">
+            <select id="RoomNumber" name="RoomNumber" class="form-select" style="max-width: 360px" onchange="this.form.submit()">
+                <option value="">-- Chọn số phòng --</option>
+                @foreach (var room in Model.Rooms)
+                {
+                    <option value="@room.RoomNumber" selected="@(Model.RoomNumber == room.RoomNumber)">Phòng @room.RoomNumber · @room.Name · Tầng @room.Floor</option>
+                }
+            </select>
+            <noscript><button type="submit" class="btn btn-dark">Xem danh mục</button></noscript>
+        </div>
+    </form>
+
+    @if (Model.SelectedRoom is null)
+    {
+        <div class="alert alert-info">Chọn một phòng để xem toàn bộ cơ sở vật chất và định mức vật dụng.</div>
+    }
+    else
+    {
+        <section class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 fw-bold mb-1">Phòng @Model.SelectedRoom.RoomNumber · @Model.SelectedRoom.Name</h2>
+                <div class="small text-muted">Tầng @Model.SelectedRoom.Floor · @Model.SelectedRoom.AreaSqm m² · Sức chứa @Model.SelectedRoom.MaxGuests khách</div>
+            </div>
+            <div class="card-body">
+                @foreach (var group in Model.SelectedRoom.InventoryItems.GroupBy(item => item.Category))
+                {
+                    <h3 class="h6 fw-bold mt-3">@group.Key</h3>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light"><tr><th>Vật dụng / thiết bị</th><th class="text-end">Định mức</th></tr></thead>
+                            <tbody>
+                                @foreach (var item in group)
+                                {
+                                    <tr><td>@item.Name</td><td class="text-end fw-semibold">@item.Quantity @item.Unit</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                <div class="alert alert-warning small mb-0">Đây là danh mục định mức hiện tại. Trạng thái hư hỏng và nhật ký bảo trì chưa được lưu trong hệ thống.</div>
+            </div>
+        </section>
+    }
+</main>

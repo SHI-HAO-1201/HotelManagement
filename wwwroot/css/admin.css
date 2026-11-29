@@ -1,1 +1,291 @@
-﻿/* Admin styles */
+:root {
+    --admin-navy: #090e1a;
+    --admin-navy-soft: #11192e;
+    --admin-gold: #eab308;
+    --admin-gold-bright: #fde047;
+    --admin-gold-line: #d4af37;
+    --admin-bg: #f5f3ee;
+    --admin-border: #d8d1c5;
+}
+
+body {
+    background-color: var(--admin-bg);
+    color: #1e293b;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Khóa menu trái & header trên desktop, chỉ cuộn vùng nội dung */
+@media (min-width: 992px) {
+    html, body {
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .admin-shell {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .admin-sidebar {
+        width: 270px;
+        height: 100vh;
+        overflow-y: auto;
+        background: linear-gradient(180deg, #070b14 0%, #0f172a 100%);
+        border-right: 1.5px solid rgba(212, 175, 55, 0.35);
+        color: #f8fafc;
+        flex-shrink: 0;
+    }
+
+    .admin-sidebar::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .admin-sidebar::-webkit-scrollbar-thumb {
+        background: rgba(212, 175, 55, 0.35);
+        border-radius: 999px;
+    }
+
+    .admin-main-panel {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .admin-topbar {
+        flex-shrink: 0;
+        background: #ffffff;
+        border-bottom: 1.5px solid var(--admin-border);
+        padding: 0.85rem 1.5rem;
+        z-index: 20;
+    }
+
+    .admin-scroll-content {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scroll-behavior: smooth;
+    }
+}
+
+/* Màn hình nhỏ hơn 992px vẫn cuộn tự nhiên */
+@media (max-width: 991.98px) {
+    .admin-sidebar {
+        width: 100%;
+        min-height: auto;
+        background: linear-gradient(180deg, #070b14 0%, #0f172a 100%);
+        border-bottom: 1.5px solid rgba(212, 175, 55, 0.35);
+        color: #f8fafc;
+    }
+
+    .admin-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: #ffffff;
+        border-bottom: 1.5px solid var(--admin-border);
+        padding: 0.85rem 1.5rem;
+    }
+}
+
+.admin-brand {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: #090e1a;
+    padding: 1.25rem 1.35rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+.admin-menu-group {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgba(253, 224, 71, 0.72);
+    padding: 1rem 1.35rem 0.35rem;
+}
+
+.admin-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.58rem 1.15rem;
+    margin: 0.15rem 0.75rem;
+    border-radius: 0.65rem;
+    color: rgba(241, 245, 249, 0.82);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+    transition: all 0.22s ease;
+}
+
+.admin-nav-link:hover {
+    color: var(--admin-gold-bright);
+    background: rgba(234, 179, 8, 0.12);
+    border-color: rgba(212, 175, 55, 0.3);
+    transform: translateX(3px);
+}
+
+.admin-nav-link.active {
+    color: #090e1a;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--admin-gold), var(--admin-gold-bright));
+    border-color: var(--admin-gold-bright);
+    box-shadow: 0 4px 14px rgba(234, 179, 8, 0.35);
+}
+
+/* Thẻ thống kê & thẻ chức năng trên Admin Index */
+.admin-stat-card {
+    background: #ffffff;
+    border: 1.5px solid var(--admin-border);
+    border-top: 3.5px solid var(--admin-gold-line);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+.admin-module-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #ffffff;
+    border: 1.5px solid var(--admin-border);
+    border-radius: 1.05rem;
+    padding: 1.35rem;
+    text-decoration: none;
+    color: #1e293b;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.admin-module-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--admin-gold-line);
+    color: #090e1a;
+    box-shadow: 0 14px 28px rgba(9, 14, 26, 0.12);
+}
+
+.admin-module-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.8rem;
+    background: rgba(234, 179, 8, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    color: #b45309;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    transition: all 0.25s ease;
+}
+
+.admin-module-card:hover .admin-module-icon {
+    background: var(--admin-gold);
+    color: #090e1a;
+}
+/* Dashboard sections, leadership profiles and building highlights */
+.admin-dashboard-section {
+    margin-bottom: 1.75rem;
+    padding: 1.5rem;
+    background: #ffffff;
+    border: 1px solid var(--admin-border);
+    border-radius: 1.2rem;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.055);
+}
+
+.leader-card {
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid var(--admin-border);
+    border-radius: 1rem;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.leader-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--admin-gold-line);
+    box-shadow: 0 15px 30px rgba(15, 23, 42, 0.12);
+}
+
+.leader-photo-box {
+    min-height: 150px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem;
+    color: #ffffff;
+    background: linear-gradient(130deg, #101a32, #203b69);
+}
+
+.leader-photo-2 { background: linear-gradient(130deg, #17364a, #25637a); }
+.leader-photo-3 { background: linear-gradient(130deg, #34234b, #63417a); }
+
+.leader-avatar-initials {
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    color: #ffdf59;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.2);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.leader-photo-box h6 { font-size: 1.05rem; }
+.leader-card > .p-3 { line-height: 1.65; }
+
+.space-highlight-card {
+    padding: 1.15rem;
+    background: #fff;
+    border: 1px solid var(--admin-border);
+    border-radius: 0.95rem;
+    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.045);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.space-highlight-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--admin-gold-line);
+}
+
+@media (max-width: 575.98px) {
+    .admin-dashboard-section { padding: 1rem; }
+    .leader-photo-box { gap: 0.75rem; padding: 1rem; }
+    .leader-avatar-initials { width: 62px; height: 62px; flex-basis: 62px; }
+}
+.admin-nav-link {
+    min-height: 42px;
+    background: rgba(255, 255, 255, 0.035);
+    border-color: rgba(255, 255, 255, 0.075);
+    cursor: pointer;
+}
+
+.admin-nav-link:hover {
+    background: rgba(234, 179, 8, 0.14);
+    border-color: rgba(212, 175, 55, 0.55);
+}
+
+.admin-page-heading {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-page-kicker {
+    display: inline-block;
+    margin-bottom: 0.35rem;
+    color: #a16207;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}

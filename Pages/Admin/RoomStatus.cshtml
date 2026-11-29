@@ -1,0 +1,33 @@
+@page
+@model HotelManagement.Pages.Admin.RoomStatusModel
+@{
+    ViewData["Title"] = "Trạng thái phòng";
+}
+<div class="admin-page-heading mb-4">
+    <span class="admin-page-kicker">QUẢN LÝ PHÒNG</span>
+    <h1 class="h3 fw-bold mb-1">Trạng thái 60 phòng</h1>
+    <p class="text-muted mb-0">Theo dõi tình trạng sẵn sàng của phòng theo từng tầng.</p>
+</div>
+<div class="admin-stat-card mb-4">
+    <div class="fw-semibold">@Model.AvailableCount / @Model.Rooms.Count phòng đang trống</div>
+    <div class="small text-muted">Dữ liệu demo hiện tại đánh dấu toàn bộ phòng còn trống.</div>
+</div>
+<div class="admin-module-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Phòng</th><th>Tầng</th><th>Hạng phòng</th><th>Sức chứa</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var room in Model.Rooms.OrderBy(room => room.Floor).ThenBy(room => room.RoomNumber))
+                {
+                    <tr>
+                        <td class="fw-semibold">@room.RoomNumber</td>
+                        <td>@room.Floor</td>
+                        <td>@room.Name</td>
+                        <td>@room.CapacityText</td>
+                        <td><span class="badge @(room.IsAvailable ? "bg-success" : "bg-secondary")">@(room.IsAvailable ? "Còn trống" : "Không sẵn sàng")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

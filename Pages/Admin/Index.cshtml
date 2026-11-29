@@ -1,4 +1,333 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Bảng điều khiển quản trị";
+}
 
-<h1>Index</h1>
+<div class="container-fluid px-0">
+    <!-- Banner chào mừng Admin -->
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">HỆ THỐNG QUẢN TRỊ KHÁCH SẠN</span>
+                <h2 class="fw-bold mb-1">Trung tâm điều hành Aurelia Grand Hotel</h2>
+                <p class="text-white-50 small mb-0">
+                    Quản lý tập trung 5 hạng phòng, 60 phòng lưu trú (Tầng 3 – Tầng 7), bảng giá theo mùa, trạng thái dọn phòng, bảo trì và vận hành khách lưu trú.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a asp-page="/Admin/Rooms" class="btn btn-warning fw-semibold rounded-pill px-4 text-dark">
+                    <i class="bi bi-door-open me-1"></i>Mở sơ đồ 60 phòng
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 chỉ số tổng quan -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Tổng quy mô phòng</div>
+                <div class="fs-3 fw-bold text-dark">@Model.TotalRooms phòng</div>
+                <div class="small text-warning fw-semibold">@Model.RoomTypeCount hạng phòng (Tầng 3 – 7)</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Phòng đang trống</div>
+                <div class="fs-3 fw-bold text-success">@Model.AvailableRooms phòng</div>
+                <div class="small text-muted">Sẵn sàng nhận khách</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Phòng đang có khách</div>
+                <div class="fs-3 fw-bold text-danger">@Model.OccupiedRooms phòng</div>
+                <div class="small text-muted">Đang lưu trú tại khách sạn</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Phòng đang dọn dẹp</div>
+                <div class="fs-3 fw-bold text-warning">@Model.CleaningRooms phòng</div>
+                <div class="small text-muted">Chờ buồng phòng hoàn tất</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Biểu đồ doanh thu (Cột / Đường) -->
+    <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1 mb-1">
+                        THỐNG KÊ DOANH THU
+                    </span>
+                    <h5 class="fw-bold mb-0">Biểu đồ doanh thu khách sạn (triệu VNĐ)</h5>
+                    <div class="small text-muted">Chuyển đổi nhanh giữa biểu đồ cột, biểu đồ đường, chu kỳ 12 tháng hoặc 7 ngày</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Chu kỳ doanh thu">
+                        <button type="button" id="btnPeriodMonth" class="btn btn-dark fw-semibold active">12 Tháng</button>
+                        <button type="button" id="btnPeriodWeek" class="btn btn-outline-dark fw-semibold">7 Ngày</button>
+                    </div>
+
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Kiểu biểu đồ">
+                        <button type="button" id="btnChartBar" class="btn btn-warning text-dark fw-bold active">
+                            <i class="bi bi-bar-chart-fill me-1"></i>Cột
+                        </button>
+                        <button type="button" id="btnChartLine" class="btn btn-outline-warning text-dark fw-bold">
+                            <i class="bi bi-graph-up me-1"></i>Đường
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="position: relative; height: 320px;">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ban lãnh đạo khách sạn (Ảnh + Thông tin cơ bản) -->
+    <div class="admin-dashboard-section mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-person-badge text-warning me-2"></i>Ban lãnh đạo Aurelia Grand</h5>
+            <span class="small text-muted">Điều hành chiến lược & vận hành chuẩn 3 sao ven biển</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="leader-card h-100 d-flex flex-column">
+                    <div class="leader-photo-box leader-photo-1">
+                        <div class="leader-avatar leader-avatar-initials" aria-hidden="true">MQ</div>
+                        <div>
+                            <span class="badge bg-warning text-dark fw-bold mb-1">CHỦ TỊCH HĐQT</span>
+                            <h6 class="fw-bold text-white mb-0">Trần Minh Quân</h6>
+                            <small class="text-white-50">Định hướng đầu tư & phát triển</small>
+                        </div>
+                    </div>
+                    <div class="p-3 small text-muted flex-grow-1">
+                        <div class="mb-1"><i class="bi bi-envelope text-warning me-2"></i>minhquan.tran@aureliagrand.vn</div>
+                        <div class="mb-2"><i class="bi bi-telephone text-warning me-2"></i>0908 112 301</div>
+                        <p class="mb-0 text-dark">Phụ trách chiến lược mở rộng, chuẩn dịch vụ lưu trú biển và quan hệ đối tác.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="leader-card h-100 d-flex flex-column">
+                    <div class="leader-photo-box leader-photo-2">
+                        <div class="leader-avatar leader-avatar-initials" aria-hidden="true">TH</div>
+                        <div>
+                            <span class="badge bg-warning text-dark fw-bold mb-1">TỔNG GIÁM ĐỐC</span>
+                            <h6 class="fw-bold text-white mb-0">Nguyễn Thu Hà</h6>
+                            <small class="text-white-50">Vận hành 8 tầng • 60 phòng</small>
+                        </div>
+                    </div>
+                    <div class="p-3 small text-muted flex-grow-1">
+                        <div class="mb-1"><i class="bi bi-envelope text-warning me-2"></i>thuha.nguyen@aureliagrand.vn</div>
+                        <div class="mb-2"><i class="bi bi-telephone text-warning me-2"></i>0909 445 812</div>
+                        <p class="mb-0 text-dark">Điều hành trực tiếp lễ tân, buồng phòng (Tầng 3–7), nhà hàng Tầng 2 và Sky Lounge Tầng 8.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="leader-card h-100 d-flex flex-column">
+                    <div class="leader-photo-box leader-photo-3">
+                        <div class="leader-avatar leader-avatar-initials" aria-hidden="true">HN</div>
+                        <div>
+                            <span class="badge bg-warning text-dark fw-bold mb-1">GIÁM ĐỐC VẬN HÀNH</span>
+                            <h6 class="fw-bold text-white mb-0">Lê Hoàng Nam</h6>
+                            <small class="text-white-50">Chất lượng dịch vụ & doanh thu</small>
+                        </div>
+                    </div>
+                    <div class="p-3 small text-muted flex-grow-1">
+                        <div class="mb-1"><i class="bi bi-envelope text-warning me-2"></i>hoangnam.le@aureliagrand.vn</div>
+                        <div class="mb-2"><i class="bi bi-telephone text-warning me-2"></i>0913 778 290</div>
+                        <p class="mb-0 text-dark">Giám sát bảng giá theo mùa, công suất phòng, bảo trì kỹ thuật và trải nghiệm khách lưu trú.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Điểm nhấn không gian khách sạn -->
+    <div class="admin-dashboard-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-building-check text-warning me-2"></i>Điểm nhấn không gian tòa nhà</h5>
+            <span class="small text-muted">Đồng bộ công năng từ Tầng 1 đến Tầng 8</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-3">
+                <div class="space-highlight-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-dark text-warning">TẦNG 1</span>
+                        <i class="bi bi-door-open fs-5 text-warning"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1">Sảnh đón & Lobby Bar</h6>
+                    <p class="small text-muted mb-0">Khu tiếp đón, chờ nhận phòng, quầy bar sảnh và hỗ trợ hành lý 24/7.</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="space-highlight-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-dark text-warning">TẦNG 2</span>
+                        <i class="bi bi-cup-hot fs-5 text-warning"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1">Nhà hàng Buffet (80–100 khách)</h6>
+                    <p class="small text-muted mb-0">Phục vụ ăn sáng buffet hàng ngày cùng đặc sản địa phương và món Âu – Á.</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="space-highlight-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-dark text-warning">TẦNG 3 – 7</span>
+                        <i class="bi bi-houses fs-5 text-warning"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1">60 Phòng View Biển & Phố</h6>
+                    <p class="small text-muted mb-0">12 phòng/tầng gồm Standard, Superior, Deluxe, Premier và VIP Suite căn góc.</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="space-highlight-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-dark text-warning">TẦNG 8</span>
+                        <i class="bi bi-water fs-5 text-warning"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1">Hồ bơi & Sky Lounge</h6>
+                    <p class="small text-muted mb-0">Hồ bơi ngoài trời hướng biển và quầy lounge thư giãn trên tầng thượng.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const canvas = document.getElementById("revenueChart");
+            if (!canvas) return;
+
+            const datasetsMap = {
+                month: {
+                    label: "Doanh thu theo tháng (triệu VNĐ)",
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyLabels)),
+                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyRevenue))
+                },
+                week: {
+                    label: "Doanh thu 7 ngày gần nhất (triệu VNĐ)",
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.WeeklyLabels)),
+                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.WeeklyRevenue))
+                }
+            };
+
+            let currentPeriod = "month";
+            let currentType = "bar";
+            let chartInstance = null;
+
+            function buildConfig(period, type) {
+                const source = datasetsMap[period];
+                const isBar = type === "bar";
+
+                return {
+                    type: type,
+                    data: {
+                        labels: source.labels,
+                        datasets: [{
+                            label: source.label,
+                            data: source.data,
+                            backgroundColor: isBar ? "rgba(234, 179, 8, 0.85)" : "rgba(234, 179, 8, 0.18)",
+                            borderColor: "#b45309",
+                            borderWidth: isBar ? 1.5 : 3,
+                            borderRadius: isBar ? 8 : 0,
+                            pointBackgroundColor: "#090e1a",
+                            pointBorderColor: "#eab308",
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            tension: 0.35,
+                            fill: !isBar
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: true, position: "top" },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        return " " + ctx.parsed.y + " triệu VNĐ";
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: "rgba(15, 23, 42, 0.08)" },
+                                ticks: {
+                                    callback: function (val) {
+                                        return val + "tr";
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                };
+            }
+
+            function renderChart() {
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+                chartInstance = new Chart(canvas, buildConfig(currentPeriod, currentType));
+            }
+
+            const btnMonth = document.getElementById("btnPeriodMonth");
+            const btnWeek = document.getElementById("btnPeriodWeek");
+            const btnBar = document.getElementById("btnChartBar");
+            const btnLine = document.getElementById("btnChartLine");
+
+            btnMonth.addEventListener("click", function () {
+                currentPeriod = "month";
+                btnMonth.className = "btn btn-dark fw-semibold active";
+                btnWeek.className = "btn btn-outline-dark fw-semibold";
+                renderChart();
+            });
+
+            btnWeek.addEventListener("click", function () {
+                currentPeriod = "week";
+                btnWeek.className = "btn btn-dark fw-semibold active";
+                btnMonth.className = "btn btn-outline-dark fw-semibold";
+                renderChart();
+            });
+
+            btnBar.addEventListener("click", function () {
+                currentType = "bar";
+                btnBar.className = "btn btn-warning text-dark fw-bold active";
+                btnLine.className = "btn btn-outline-warning text-dark fw-bold";
+                renderChart();
+            });
+
+            btnLine.addEventListener("click", function () {
+                currentType = "line";
+                btnLine.className = "btn btn-warning text-dark fw-bold active";
+                btnBar.className = "btn btn-outline-warning text-dark fw-bold";
+                renderChart();
+            });
+
+            renderChart();
+        })();
+    </script>
+}

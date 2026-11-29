@@ -1,2 +1,121 @@
-﻿<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8" /><title>Quản trị khách sạn</title><link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /></head><body>@RenderBody()</body></html>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản trị Aurelia Grand Hotel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    }
 
+    <div class="d-flex flex-column flex-lg-row admin-shell">
+        <!-- Sidebar toàn bộ menu Admin (Giữ nguyên khi cuộn) -->
+        <aside class="admin-sidebar">
+            <div class="admin-brand d-flex justify-content-between align-items-center">
+                <a asp-page="/Admin/Index" class="text-decoration-none text-white fw-bold d-flex align-items-center gap-2">
+                    <i class="bi bi-gem text-warning fs-4"></i>
+                    <span>AURELIA <span class="fw-light text-warning">ADMIN</span></span>
+                </a>
+                <button class="btn btn-sm btn-outline-warning d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#adminSidebarMenu">
+                    <i class="bi bi-list"></i>
+                </button>
+            </div>
+
+            <div class="collapse d-lg-block pb-4" id="adminSidebarMenu">
+                <div class="admin-menu-group">Tổng quan</div>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Index") ? "active" : "")" asp-page="/Admin/Index">
+                    <i class="bi bi-speedometer2"></i><span>Bảng điều khiển</span>
+                </a>
+
+                <div class="admin-menu-group">Quản lý phòng (60 phòng)</div>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomTypes") ? "active" : "")" asp-page="/Admin/RoomTypes">
+                    <i class="bi bi-grid-1x2"></i><span>Loại phòng</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Amenities") ? "active" : "")" asp-page="/Admin/Amenities">
+                    <i class="bi bi-stars"></i><span>Tiện nghi</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomPrices") ? "active" : "")" asp-page="/Admin/RoomPrices">
+                    <i class="bi bi-tags"></i><span>Bảng giá phòng</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Rooms") ? "active" : "")" asp-page="/Admin/Rooms">
+                    <i class="bi bi-door-open"></i><span>Danh sách phòng</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomStatus") ? "active" : "")" asp-page="/Admin/RoomStatus">
+                    <i class="bi bi-toggles"></i><span>Trạng thái phòng</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Maintenances") ? "active" : "")" asp-page="/Admin/Maintenances">
+                    <i class="bi bi-tools"></i><span>Bảo trì phòng</span>
+                </a>
+
+                <div class="admin-menu-group">Vận hành & Khách hàng</div>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Bookings") ? "active" : "")" asp-page="/Admin/Bookings">
+                    <i class="bi bi-calendar2-check"></i><span>Quản lý đặt phòng</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Stays") ? "active" : "")" asp-page="/Admin/Stays">
+                    <i class="bi bi-luggage"></i><span>Quản lý lưu trú</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Customers") ? "active" : "")" asp-page="/Admin/Customers">
+                    <i class="bi bi-people"></i><span>Khách lưu trú</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Invoices") ? "active" : "")" asp-page="/Admin/Invoices">
+                    <i class="bi bi-receipt"></i><span>Hóa đơn & Doanh thu</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Reviews") ? "active" : "")" asp-page="/Admin/Reviews">
+                    <i class="bi bi-chat-square-quote"></i><span>Đánh giá khách hàng</span>
+                </a>
+
+                <div class="admin-menu-group">Dịch vụ</div>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Services") ? "active" : "")" asp-page="/Admin/Services">
+                    <i class="bi bi-concierge-bell"></i><span>Quản lý dịch vụ</span>
+                </a>
+
+                <div class="admin-menu-group">Nhân sự & hệ thống</div>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Employees") ? "active" : "")" asp-page="/Admin/Employees">
+                    <i class="bi bi-person-workspace"></i><span>Nhân viên</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Accounts") ? "active" : "")" asp-page="/Admin/Accounts">
+                    <i class="bi bi-person-lock"></i><span>Tài khoản</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Roles") ? "active" : "")" asp-page="/Admin/Roles">
+                    <i class="bi bi-shield-lock"></i><span>Vai trò & quyền</span>
+                </a>
+                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Reports") ? "active" : "")" asp-page="/Admin/Reports">
+                    <i class="bi bi-file-earmark-bar-graph"></i><span>Báo cáo</span>
+                </a>
+
+                <div class="admin-menu-group">Hệ thống</div>
+                <a class="admin-nav-link" asp-page="/User/Index">
+                    <i class="bi bi-box-arrow-up-right"></i><span>Xem trang khách hàng</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Cột phải: Header cố định + vùng nội dung cuộn riêng -->
+        <div class="admin-main-panel">
+            <header class="admin-topbar d-flex justify-content-between align-items-center">
+                <div class="fw-semibold text-dark">@ViewData["Title"]</div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2">
+                        <i class="bi bi-building me-1"></i>Aurelia Grand • 8 Tầng / 60 Phòng
+                    </span>
+                    <a asp-page="/User/Index" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                        <i class="bi bi-box-arrow-right me-1"></i>Thoát Admin
+                    </a>
+                </div>
+            </header>
+
+            <main class="admin-scroll-content p-3 p-lg-4">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

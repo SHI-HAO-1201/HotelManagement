@@ -27,8 +27,8 @@ app.UseStaticFiles();
 
 app.UseAuthorization();
 
-// Vào thẳng trang chủ User khi mở gốc "/"
-app.MapGet("/", () => Results.Redirect("/User/Index"));
+// Mở trang quản trị khi truy cập gốc "/"
+app.MapGet("/", () => Results.Redirect("/Admin/Index"));
 
 app.MapControllers();
 app.MapRazorPages();
