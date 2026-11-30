@@ -1,4 +1,4 @@
-﻿using HotelManagement.Data;
+using HotelManagement.Data;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +10,7 @@ builder.Services.AddControllers();
 builder.Services.AddRazorPages();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<BookingStore>();
+builder.Services.AddSingleton<StayServiceStore>();
 
 // Bật khi nối database (kiểm tra tên ConnectionStrings trong appsettings.json)
 // builder.Services.AddDbContext<HotelDbContext>(options =>

@@ -1,4 +1,438 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.ServicesModel
+@{
+    ViewData["Title"] = "Quản lý dịch vụ & sử dụng dịch vụ";
+}
 
-<h1>Services</h1>
+<div class="container-fluid px-0">
+    <!-- Banner -->
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">DỊCH VỤ KHÁCH SẠN</span>
+                <h2 class="fw-bold mb-1">Danh mục dịch vụ & Ghi nhận sử dụng dịch vụ</h2>
+                <p class="text-white-50 small mb-0">
+                    Quản lý nhóm loại dịch vụ (LoaiDichVu), bảng giá dịch vụ (DichVu) và theo dõi lịch sử sử dụng dịch vụ theo từng phòng lưu trú (SuDungDichVu).
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a asp-page="/Admin/Stays" class="btn btn-warning btn-sm fw-semibold rounded-pill px-4 text-dark">
+                    <i class="bi bi-luggage me-1"></i>Quản lý lưu trú
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Message"] is string msg)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@msg
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 4 KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Loại dịch vụ</div>
+                <div class="fs-3 fw-bold text-dark">@Model.Categories.Count nhóm</div>
+                <div class="small text-muted">Đang hoạt động: @Model.Categories.Count(c => c.IsActive)</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Danh mục dịch vụ</div>
+                <div class="fs-3 fw-bold text-success">@Model.ActiveServicesCount / @Model.TotalServicesCount</div>
+                <div class="small text-muted">Dịch vụ đang mở bán</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Lượt sử dụng dịch vụ</div>
+                <div class="fs-3 fw-bold text-warning">@Model.UsageRows.Count lượt</div>
+                <div class="small text-muted">Đang chờ xử lý: @Model.UsageRows.Count(r => r.Usage.Status == "Pending")</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Tổng doanh thu dịch vụ</div>
+                <div class="fs-3 fw-bold text-primary">@Model.TotalServiceRevenue.ToString("N0")đ</div>
+                <div class="small text-muted">Không tính các lượt đã hủy</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills gap-2 mb-4">
+        <li class="nav-item">
+            <a class="nav-link rounded-pill px-4 @(Model.Tab == "catalog" ? "active bg-dark text-warning fw-semibold" : "bg-white text-dark border")"
+               asp-page="/Admin/Services" asp-route-tab="catalog">
+                <i class="bi bi-grid me-1"></i>Danh mục dịch vụ (@Model.TotalServicesCount)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-pill px-4 @(Model.Tab == "categories" ? "active bg-dark text-warning fw-semibold" : "bg-white text-dark border")"
+               asp-page="/Admin/Services" asp-route-tab="categories">
+                <i class="bi bi-tags me-1"></i>Loại dịch vụ (@Model.Categories.Count)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-pill px-4 @(Model.Tab == "usages" ? "active bg-dark text-warning fw-semibold" : "bg-white text-dark border")"
+               asp-page="/Admin/Services" asp-route-tab="usages">
+                <i class="bi bi-receipt-cutoff me-1"></i>Sử dụng dịch vụ (@Model.UsageRows.Count)
+            </a>
+        </li>
+    </ul>
+
+    <!-- TAB 1: DANH MỤC DỊCH VỤ (DichVu) -->
+    @if (Model.Tab == "catalog")
+    {
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">@(Model.ServiceInput.Id > 0 ? "Cập nhật dịch vụ" : "Thêm dịch vụ mới")</h5>
+                            @if (Model.ServiceInput.Id > 0)
+                            {
+                                <a asp-page="/Admin/Services" asp-route-tab="catalog" class="btn btn-sm btn-outline-secondary">Hủy sửa</a>
+                            }
+                        </div>
+
+                        <form method="post" asp-page-handler="SaveService">
+                            <input type="hidden" asp-for="ServiceInput.Id" />
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Loại dịch vụ *</label>
+                                <select asp-for="ServiceInput.CategoryId" class="form-select" required>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <option value="@cat.Id">@cat.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Tên dịch vụ *</label>
+                                <input asp-for="ServiceInput.Name" class="form-control" required placeholder="VD: Buffet sáng quốc tế" />
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-7">
+                                    <label class="form-label small fw-semibold">Đơn giá (VNĐ) *</label>
+                                    <input asp-for="ServiceInput.UnitPrice" type="number" min="0" step="1000" class="form-control" required />
+                                </div>
+                                <div class="col-5">
+                                    <label class="form-label small fw-semibold">Đơn vị tính *</label>
+                                    <input asp-for="ServiceInput.Unit" class="form-control" required placeholder="Lượt / Phần / Kg" />
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mô tả chi tiết</label>
+                                <textarea asp-for="ServiceInput.Description" class="form-control" rows="3" placeholder="Thời gian phục vụ, thông tin đi kèm..."></textarea>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input asp-for="ServiceInput.IsActive" class="form-check-input" type="checkbox" />
+                                <label asp-for="ServiceInput.IsActive" class="form-check-label small fw-semibold">Đang cung cấp</label>
+                            </div>
+                            <button type="submit" class="btn btn-dark w-100 fw-semibold rounded-pill py-2">
+                                <i class="bi bi-save me-1 text-warning"></i>@(Model.ServiceInput.Id > 0 ? "Lưu thay đổi" : "Thêm vào danh mục")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h5 class="fw-bold mb-0">Danh sách dịch vụ (DichVu)</h5>
+                            <form method="get" class="d-flex flex-wrap gap-2">
+                                <input type="hidden" name="Tab" value="catalog" />
+                                <select name="CategoryFilter" class="form-select form-select-sm" style="width: auto;">
+                                    <option value="">Tất cả loại dịch vụ</option>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <option value="@cat.Id" selected="@(Model.CategoryFilter == cat.Id)">@cat.Name</option>
+                                    }
+                                </select>
+                                <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm" style="width: 190px;" placeholder="Tìm tên dịch vụ..." />
+                                <button type="submit" class="btn btn-sm btn-dark">Lọc</button>
+                            </form>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tên dịch vụ</th>
+                                        <th>Loại dịch vụ</th>
+                                        <th class="text-end">Đơn giá</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var svc in Model.Services)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">@svc.Name</div>
+                                                @if (!string.IsNullOrWhiteSpace(svc.Description))
+                                                {
+                                                    <div class="small text-muted">@svc.Description</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">@(svc.Category?.Name ?? "—")</span>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <div class="fw-bold text-dark">@svc.UnitPrice.ToString("N0")đ</div>
+                                                <div class="small text-muted">/ @svc.Unit</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge @(svc.IsActive ? "bg-success" : "bg-secondary")">@(svc.IsActive ? "Đang mở" : "Tạm ngưng")</span>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <a asp-page="/Admin/Services" asp-route-tab="catalog" asp-route-editServiceId="@svc.Id"
+                                                   class="btn btn-sm btn-outline-dark">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <form method="post" asp-page-handler="DeleteService" class="d-inline">
+                                                    <input type="hidden" name="id" value="@svc.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xóa dịch vụ @svc.Name?');">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (Model.Services.Count == 0)
+                                    {
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Không có dịch vụ nào phù hợp.</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- TAB 2: LOẠI DỊCH VỤ (LoaiDichVu) -->
+    @if (Model.Tab == "categories")
+    {
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">@(Model.CategoryInput.Id > 0 ? "Cập nhật loại dịch vụ" : "Thêm loại dịch vụ")</h5>
+                            @if (Model.CategoryInput.Id > 0)
+                            {
+                                <a asp-page="/Admin/Services" asp-route-tab="categories" class="btn btn-sm btn-outline-secondary">Hủy sửa</a>
+                            }
+                        </div>
+
+                        <form method="post" asp-page-handler="SaveCategory">
+                            <input type="hidden" asp-for="CategoryInput.Id" />
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Tên loại dịch vụ *</label>
+                                <input asp-for="CategoryInput.Name" class="form-control" required placeholder="VD: Ẩm thực, Spa & Thư giãn..." />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mô tả</label>
+                                <textarea asp-for="CategoryInput.Description" class="form-control" rows="3" placeholder="Mô tả nhóm dịch vụ..."></textarea>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input asp-for="CategoryInput.IsActive" class="form-check-input" type="checkbox" />
+                                <label asp-for="CategoryInput.IsActive" class="form-check-label small fw-semibold">Đang hoạt động</label>
+                            </div>
+                            <button type="submit" class="btn btn-dark w-100 fw-semibold rounded-pill py-2">
+                                <i class="bi bi-save me-1 text-warning"></i>@(Model.CategoryInput.Id > 0 ? "Lưu thay đổi" : "Thêm loại dịch vụ")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3">Danh sách loại dịch vụ (LoaiDichVu)</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tên loại dịch vụ</th>
+                                        <th>Mô tả</th>
+                                        <th class="text-center">Số dịch vụ</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold">@cat.Name</td>
+                                            <td class="small text-muted">@(cat.Description ?? "—")</td>
+                                            <td class="text-center"><span class="badge bg-dark rounded-pill">@cat.Services.Count</span></td>
+                                            <td><span class="badge @(cat.IsActive ? "bg-success" : "bg-secondary")">@(cat.IsActive ? "Hoạt động" : "Tạm ngưng")</span></td>
+                                            <td class="text-end text-nowrap">
+                                                <a asp-page="/Admin/Services" asp-route-tab="categories" asp-route-editCategoryId="@cat.Id"
+                                                   class="btn btn-sm btn-outline-dark">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <form method="post" asp-page-handler="DeleteCategory" class="d-inline">
+                                                    <input type="hidden" name="id" value="@cat.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xóa loại dịch vụ @cat.Name?');">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- TAB 3: SỬ DỤNG DỊCH VỤ (SuDungDichVu) -->
+    @if (Model.Tab == "usages")
+    {
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-1">Ghi nhận sử dụng dịch vụ</h5>
+                        <p class="small text-muted mb-3">Chọn phòng đang lưu trú và dịch vụ khách yêu cầu.</p>
+
+                        @if (Model.ActiveStays.Count == 0)
+                        {
+                            <div class="alert alert-warning small mb-0">
+                                Hiện không có phòng nào đang lưu trú (CheckedIn). Vui lòng nhận phòng tại <a asp-page="/Admin/Stays">Quản lý lưu trú</a> trước.
+                            </div>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="AddUsage">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Phòng đang lưu trú *</label>
+                                    <select asp-for="UsageInput.StayId" class="form-select" required>
+                                        @foreach (var stay in Model.ActiveStays)
+                                        {
+                                            <option value="@stay.Id">Phòng @stay.RoomNumber · @stay.StayCode (@stay.PrimaryGuestName)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Dịch vụ *</label>
+                                    <select asp-for="UsageInput.ServiceItemId" class="form-select" required>
+                                        @foreach (var svc in Model.ActiveServices)
+                                        {
+                                            <option value="@svc.Id">@svc.Name — @svc.UnitPrice.ToString("N0")đ / @svc.Unit</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-5">
+                                        <label class="form-label small fw-semibold">Số lượng *</label>
+                                        <input asp-for="UsageInput.Quantity" type="number" min="1" max="100" value="1" class="form-control" required />
+                                    </div>
+                                    <div class="col-7">
+                                        <label class="form-label small fw-semibold">Trạng thái</label>
+                                        <select asp-for="UsageInput.Status" class="form-select">
+                                            <option value="Completed">Đã hoàn tất</option>
+                                            <option value="Pending">Đang xử lý</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Ghi chú</label>
+                                    <textarea asp-for="UsageInput.Note" class="form-control" rows="2" placeholder="Giờ phục vụ, yêu cầu thêm..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-warning text-dark w-100 fw-semibold rounded-pill py-2">
+                                    <i class="bi bi-plus-circle me-1"></i>Ghi nhận dịch vụ
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3">Lịch sử sử dụng dịch vụ (SuDungDichVu)</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Phòng / Lưu trú</th>
+                                        <th>Dịch vụ</th>
+                                        <th class="text-center">SL</th>
+                                        <th class="text-end">Thành tiền</th>
+                                        <th>Thời gian</th>
+                                        <th>Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in Model.UsageRows)
+                                    {
+                                        var u = row.Usage;
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold">Phòng @row.RoomNumber</div>
+                                                <div class="small text-muted">@row.StayCode · @row.GuestName</div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold">@u.ServiceName</div>
+                                                <div class="small text-muted">@u.UnitPrice.ToString("N0")đ / @u.Unit</div>
+                                                @if (!string.IsNullOrWhiteSpace(u.Note))
+                                                {
+                                                    <div class="small text-muted fst-italic">@u.Note</div>
+                                                }
+                                            </td>
+                                            <td class="text-center fw-semibold">@u.Quantity</td>
+                                            <td class="text-end fw-bold @(u.Status == "Cancelled" ? "text-decoration-line-through text-muted" : "text-primary")">
+                                                @u.TotalPrice.ToString("N0")đ
+                                            </td>
+                                            <td class="small text-muted text-nowrap">@u.UsedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>
+                                                <form method="post" asp-page-handler="UpdateUsageStatus" class="d-flex gap-1">
+                                                    <input type="hidden" name="usageId" value="@u.Id" />
+                                                    <select name="status" class="form-select form-select-sm" style="min-width: 110px;">
+                                                        <option value="Pending" selected="@(u.Status == "Pending")">Đang xử lý</option>
+                                                        <option value="Completed" selected="@(u.Status == "Completed")">Hoàn tất</option>
+                                                        <option value="Cancelled" selected="@(u.Status == "Cancelled")">Đã hủy</option>
+                                                    </select>
+                                                    <button type="submit" class="btn btn-sm btn-outline-dark">Lưu</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (Model.UsageRows.Count == 0)
+                                    {
+                                        <tr><td colspan="6" class="text-center text-muted py-4">Chưa có lượt sử dụng dịch vụ nào.</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

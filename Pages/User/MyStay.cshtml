@@ -1,9 +1,249 @@
-﻿@page
+@page
 @model HotelManagement.Pages.User.MyStayModel
 @{
-    ViewData["Title"] = "Kỳ lưu trú";
+    ViewData["Title"] = "Kỳ lưu trú của tôi";
 }
-<div class="container py-5">
-    <h2 class="fw-bold">Kỳ lưu trú của tôi</h2>
-    <p class="text-muted">Thông tin đặt phòng và trạng thái lưu trú đang được phát triển.</p>
+
+<div class="container py-5" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="p-4 rounded-4 text-white mb-4 shadow-sm" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <span class="badge bg-warning text-dark fw-bold mb-2">TRẢI NGHIỆM KHÁCH HÀNG</span>
+        <h1 class="h3 fw-bold mb-1">Tra cứu kỳ lưu trú & Dịch vụ tại phòng</h1>
+        <p class="text-white-50 small mb-0">
+            Theo dõi trạng thái nhận phòng, danh sách khách đi cùng, dịch vụ đã sử dụng và đặt thêm tiện ích trong suốt thời gian lưu trú tại Aurelia Grand Hotel.
+        </p>
+    </div>
+
+    <!-- Form tra cứu -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <form method="get" class="row g-2 align-items-center">
+                <div class="col-md-9">
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-warning"></i></span>
+                        <input type="text" name="Lookup" value="@Model.Lookup" class="form-control"
+                               placeholder="Nhập mã lưu trú (ST...), mã đặt phòng (AG...) hoặc số điện thoại..." required />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-warning btn-lg w-100 fw-semibold text-dark">
+                        Tra cứu ngay
+                    </button>
+                </div>
+            </form>
+            @if (!string.IsNullOrWhiteSpace(Model.DemoHintPhone))
+            {
+                <div class="small text-muted mt-2">
+                    Thử tra cứu mẫu:
+                    <a asp-page="/User/MyStay" asp-route-lookup="@Model.DemoHintPhone" class="text-decoration-none fw-semibold text-dark">
+                        <i class="bi bi-telephone text-warning me-1"></i>@Model.DemoHintPhone
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (TempData["Message"] is string msg)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3">
+            <i class="bi bi-check-circle-fill me-2"></i>@msg
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Danh sách kỳ lưu trú khớp -->
+    @foreach (var stay in Model.MatchedStays)
+    {
+        var nights = Math.Max(1, ((stay.ActualCheckOut?.ToLocalTime().Date ?? stay.ExpectedCheckOut.Date) - stay.ActualCheckIn.ToLocalTime().Date).Days);
+        var roomSubtotal = nights * stay.PricePerNight;
+        var serviceSubtotal = stay.ServiceUsages.Where(u => u.Status != "Cancelled").Sum(u => u.TotalPrice);
+
+        <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+            <div class="bg-dark text-white p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-warning text-dark fw-bold">PHÒNG @stay.RoomNumber · @stay.RoomType</span>
+                        <span class="badge @(stay.Status == "CheckedIn" ? "bg-success" : "bg-secondary")">
+                            @(stay.Status == "CheckedIn" ? "Đang lưu trú" : "Đã trả phòng")
+                        </span>
+                    </div>
+                    <h2 class="h4 fw-bold mb-0">Kỳ lưu trú @stay.StayCode</h2>
+                    <div class="small text-white-50 mt-1">
+                        Khách đại diện: @stay.PrimaryGuestName · @stay.PrimaryGuestPhone
+                        @if (!string.IsNullOrWhiteSpace(stay.BookingCode))
+                        {
+                            <span> · Mã đặt phòng: @stay.BookingCode</span>
+                        }
+                    </div>
+                </div>
+                <div class="text-md-end">
+                    <div class="small text-white-50">Tổng chi phí tạm tính</div>
+                    <div class="fs-3 fw-bold text-warning">@((roomSubtotal + serviceSubtotal).ToString("N0"))đ</div>
+                    <div class="small text-white-50">Phòng (@nights đêm): @roomSubtotal.ToString("N0")đ · Dịch vụ: @serviceSubtotal.ToString("N0")đ</div>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+                            <div class="small text-muted">Thời gian nhận phòng</div>
+                            <div class="fw-bold">@stay.ActualCheckIn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+                            <div class="small text-muted">@(stay.ActualCheckOut.HasValue ? "Thời gian trả phòng thực tế" : "Ngày trả phòng dự kiến")</div>
+                            <div class="fw-bold">@(stay.ActualCheckOut.HasValue ? stay.ActualCheckOut.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : stay.ExpectedCheckOut.ToString("dd/MM/yyyy"))</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded-3 p-3 h-100 bg-light-subtle d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-muted">Khách lưu trú đã khai báo</div>
+                                <div class="fw-bold">@stay.Guests.Count khách</div>
+                            </div>
+                            <a asp-page="/User/Guests" asp-route-lookup="@(Model.Lookup ?? stay.StayCode)" asp-route-stayId="@stay.Id"
+                               class="btn btn-sm btn-outline-dark rounded-pill">
+                                Quản lý khách
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Dịch vụ đã sử dụng -->
+                    <div class="col-lg-7">
+                        <h3 class="h6 fw-bold mb-3"><i class="bi bi-concierge-bell text-warning me-2"></i>Dịch vụ đã sử dụng (@stay.ServiceUsages.Count)</h3>
+                        @if (stay.ServiceUsages.Count == 0)
+                        {
+                            <p class="text-muted small mb-0">Chưa có dịch vụ nào được ghi nhận cho kỳ lưu trú này.</p>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Dịch vụ</th>
+                                            <th class="text-center">SL</th>
+                                            <th class="text-end">Thành tiền</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var u in stay.ServiceUsages)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold">@u.ServiceName</div>
+                                                    <div class="small text-muted">@u.UsedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                                </td>
+                                                <td class="text-center">@u.Quantity</td>
+                                                <td class="text-end fw-semibold @(u.Status == "Cancelled" ? "text-decoration-line-through text-muted" : "")">@u.TotalPrice.ToString("N0")đ</td>
+                                                <td>
+                                                    <span class="badge @(u.Status == "Completed" ? "bg-success" : u.Status == "Cancelled" ? "bg-secondary" : "bg-warning text-dark")">
+                                                        @(u.Status switch { "Completed" => "Hoàn tất", "Cancelled" => "Đã hủy", _ => "Đang xử lý" })
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Yêu cầu thêm dịch vụ (nếu đang lưu trú) -->
+                    <div class="col-lg-5">
+                        <div class="p-3 rounded-3 border bg-light h-100">
+                            <h3 class="h6 fw-bold mb-2"><i class="bi bi-plus-circle text-warning me-2"></i>Đặt thêm dịch vụ tại phòng</h3>
+                            @if (stay.Status == "CheckedIn")
+                            {
+                                <form method="post" asp-page-handler="RequestService">
+                                    <input type="hidden" name="Lookup" value="@Model.Lookup" />
+                                    <input type="hidden" name="RequestStayId" value="@stay.Id" />
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold mb-1">Chọn dịch vụ</label>
+                                        <select name="RequestServiceId" class="form-select form-select-sm" required>
+                                            @foreach (var svc in Model.ActiveServices)
+                                            {
+                                                <option value="@svc.Id">@svc.Name (@svc.UnitPrice.ToString("N0")đ / @svc.Unit)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold mb-1">Số lượng</label>
+                                        <input type="number" name="RequestQuantity" min="1" max="50" value="1" class="form-control form-control-sm" required />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold mb-1">Ghi chú phục vụ</label>
+                                        <input type="text" name="RequestNote" class="form-control form-control-sm" placeholder="VD: giao lên phòng lúc 19:30..." />
+                                    </div>
+                                    <button type="submit" class="btn btn-warning btn-sm text-dark fw-semibold w-100 rounded-pill">
+                                        Gửi yêu cầu dịch vụ
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <p class="small text-muted mb-0">Kỳ lưu trú đã kết thúc. Cảm ơn quý khách đã nghỉ dưỡng tại Aurelia Grand Hotel!</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Các đơn đặt phòng chưa check-in (đồng bộ từ BookingStore) -->
+    @if (Model.MatchedBookings.Count > 0)
+    {
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4">
+                <h3 class="h5 fw-bold mb-3"><i class="bi bi-calendar2-check text-warning me-2"></i>Đơn đặt phòng sắp tới (Chưa nhận phòng)</h3>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã đặt phòng</th>
+                                <th>Ngày lưu trú</th>
+                                <th>Phòng đã chọn</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var b in Model.MatchedBookings)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@b.BookingCode</td>
+                                    <td>@b.CheckIn.ToString("dd/MM/yyyy") – @b.CheckOut.ToString("dd/MM/yyyy")</td>
+                                    <td>@string.Join(", ", b.Details.Select(d => $"Phòng {d.RoomNumber} ({d.RoomType})"))</td>
+                                    <td>
+                                        <span class="badge @(b.Status == "Confirmed" ? "bg-success" : b.Status == "Cancelled" ? "bg-secondary" : "bg-warning text-dark")">
+                                            @(b.Status switch { "Confirmed" => "Đã xác nhận - Chờ nhận phòng", "Cancelled" => "Đã hủy", _ => "Chờ xác nhận" })
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.Lookup) && Model.MatchedStays.Count == 0 && Model.MatchedBookings.Count == 0)
+    {
+        <div class="alert alert-warning rounded-4 p-4">
+            <i class="bi bi-search me-2"></i>Không tìm thấy thông tin lưu trú hoặc đặt phòng khớp với <strong>"@Model.Lookup"</strong>.
+        </div>
+    }
 </div>

@@ -1,4 +1,527 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.StaysModel
+@{
+    ViewData["Title"] = "Quản lý nhận phòng & lưu trú";
+}
 
-<h1>Stays</h1>
+<div class="container-fluid px-0">
+    <!-- Banner -->
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">VẬN HÀNH LƯU TRÚ</span>
+                <h2 class="fw-bold mb-1">Nhận phòng, Lưu trú & Khách đi cùng</h2>
+                <p class="text-white-50 small mb-0">
+                    Tiếp nhận check-in từ đơn đặt phòng đã xác nhận hoặc khách walk-in, quản lý danh sách khách lưu trú (KhachLuuTru) và ghi nhận dịch vụ phát sinh tại phòng.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
+                <a asp-page="/Admin/Bookings" class="btn btn-outline-warning btn-sm rounded-pill px-3">
+                    <i class="bi bi-calendar2-check me-1"></i>Đơn đặt phòng
+                </a>
+                <a asp-page="/Admin/Services" class="btn btn-warning btn-sm fw-semibold rounded-pill px-3 text-dark">
+                    <i class="bi bi-concierge-bell me-1"></i>Quản lý dịch vụ
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Message"] is string msg)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@msg
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 4 KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Đang lưu trú</div>
+                <div class="fs-3 fw-bold text-success">@Model.CheckedInCount phòng</div>
+                <div class="small text-muted">Trạng thái Checked-in</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Đơn chờ nhận phòng</div>
+                <div class="fs-3 fw-bold text-warning">@Model.PendingBookings.Count đơn</div>
+                <div class="small text-muted">Đã xác nhận từ đặt phòng</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Khách đang lưu trú</div>
+                <div class="fs-3 fw-bold text-dark">@Model.ActiveGuestCount khách</div>
+                <div class="small text-muted">Đã khai báo CCCD/Hộ chiếu</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Dịch vụ phát sinh (đang ở)</div>
+                <div class="fs-3 fw-bold text-primary">@Model.ActiveServiceRevenue.ToString("N0")đ</div>
+                <div class="small text-muted">Chưa bao gồm tiền phòng</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Khu vực Nhận phòng (Check-in) -->
+    <div class="row g-4 mb-4">
+        <!-- Check-in từ đơn đặt phòng đã xác nhận -->
+        <div class="col-lg-7">
+            <div class="card border-0 rounded-4 shadow-sm h-100" style="border: 1.5px solid #d8d1c5 !important;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-0"><i class="bi bi-calendar-check text-warning me-2"></i>Nhận phòng từ đơn đặt đã xác nhận</h5>
+                            <div class="small text-muted">Đồng bộ trực tiếp với module Đặt phòng (DatPhong)</div>
+                        </div>
+                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-2">@Model.PendingBookings.Count đơn sẵn sàng</span>
+                    </div>
+
+                    @if (Model.PendingBookings.Count == 0)
+                    {
+                        <div class="p-4 text-center bg-light rounded-3 border">
+                            <i class="bi bi-inbox fs-3 text-muted d-block mb-2"></i>
+                            <div class="fw-semibold text-dark">Hiện chưa có đơn đặt phòng nào chờ nhận phòng.</div>
+                            <p class="small text-muted mb-2">Các đơn đặt phòng ở trạng thái <strong>Đã xác nhận (Confirmed)</strong> sẽ tự động hiển thị tại đây.</p>
+                            <a asp-page="/Admin/Bookings" class="btn btn-sm btn-outline-dark rounded-pill">Đi tới Quản lý đặt phòng</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Mã đặt</th>
+                                        <th>Khách hàng</th>
+                                        <th>Ngày ở</th>
+                                        <th>Phòng chờ nhận</th>
+                                        <th class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.PendingBookings)
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold">@item.Booking.BookingCode</td>
+                                            <td>
+                                                <div class="fw-semibold">@item.Booking.Customer.FullName</div>
+                                                <div class="small text-muted">@item.Booking.Customer.Phone</div>
+                                            </td>
+                                            <td class="small">
+                                                @item.Booking.CheckIn.ToString("dd/MM") – @item.Booking.CheckOut.ToString("dd/MM/yyyy")
+                                            </td>
+                                            <td>
+                                                @foreach (var r in item.RemainingRooms)
+                                                {
+                                                    <span class="badge bg-dark-subtle text-dark me-1">P.@r.RoomNumber (@r.RoomType)</span>
+                                                }
+                                            </td>
+                                            <td class="text-end">
+                                                <form method="post" asp-page-handler="CheckInBooking" class="d-flex justify-content-end gap-1">
+                                                    <input type="hidden" name="bookingId" value="@item.Booking.Id" />
+                                                    <input type="text" name="primaryIdentityNumber" class="form-control form-control-sm" style="max-width: 135px;" placeholder="CCCD/Hộ chiếu" />
+                                                    <button class="btn btn-sm btn-warning fw-semibold text-dark text-nowrap">
+                                                        <i class="bi bi-box-arrow-in-right me-1"></i>Nhận phòng
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Check-in trực tiếp (Walk-in) -->
+        <div class="col-lg-5">
+            <div class="card border-0 rounded-4 shadow-sm h-100" style="border: 1.5px solid #d8d1c5 !important;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-1"><i class="bi bi-person-plus text-warning me-2"></i>Nhận phòng trực tiếp (Walk-in)</h5>
+                    <p class="small text-muted mb-3">Tạo kỳ lưu trú mới cho khách đến trực tiếp tại quầy lễ tân.</p>
+
+                    <form method="post" asp-page-handler="CheckInWalkIn">
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Họ và tên *</label>
+                                <input asp-for="WalkIn.FullName" class="form-control form-control-sm" required placeholder="Nguyễn Văn A" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Số điện thoại *</label>
+                                <input asp-for="WalkIn.Phone" class="form-control form-control-sm" required placeholder="0909..." />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">CCCD / Hộ chiếu *</label>
+                                <input asp-for="WalkIn.IdentityNumber" class="form-control form-control-sm" required placeholder="0792..." />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Email</label>
+                                <input asp-for="WalkIn.Email" type="email" class="form-control form-control-sm" placeholder="email@domain.com" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Chọn phòng trống *</label>
+                                <select asp-for="WalkIn.RoomNumber" class="form-select form-select-sm" required>
+                                    @foreach (var r in Model.AvailableRooms)
+                                    {
+                                        <option value="@r.RoomNumber">Phòng @r.RoomNumber - @r.Code (@r.PricePerNight.ToString("N0")đ)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Dự kiến trả phòng *</label>
+                                <input asp-for="WalkIn.ExpectedCheckOut" type="date" class="form-control form-control-sm" required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold mb-1">Ghi chú nhận phòng</label>
+                                <input asp-for="WalkIn.Note" class="form-control form-control-sm" placeholder="Yêu cầu đặc biệt, giờ nhận phòng..." />
+                            </div>
+                            <div class="col-12 mt-2">
+                                <button type="submit" class="btn btn-dark btn-sm w-100 fw-semibold rounded-pill py-2">
+                                    <i class="bi bi-key me-1 text-warning"></i>Tạo kỳ lưu trú & Nhận phòng
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách kỳ lưu trú -->
+    <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0"><i class="bi bi-luggage text-warning me-2"></i>Danh sách kỳ lưu trú (LuuTru)</h5>
+                    <div class="small text-muted">Chọn một kỳ lưu trú để quản lý khách đi cùng và ghi nhận sử dụng dịch vụ</div>
+                </div>
+                <form method="get" class="d-flex flex-wrap gap-2">
+                    <select name="StatusFilter" class="form-select form-select-sm" style="width: auto;">
+                        <option value="ALL" selected="@(Model.StatusFilter == "ALL")">Tất cả trạng thái</option>
+                        <option value="CheckedIn" selected="@(Model.StatusFilter == "CheckedIn")">Đang lưu trú</option>
+                        <option value="CheckedOut" selected="@(Model.StatusFilter == "CheckedOut")">Đã trả phòng</option>
+                    </select>
+                    <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm" style="width: 220px;" placeholder="Tìm mã, phòng, tên, SĐT..." />
+                    <button type="submit" class="btn btn-sm btn-dark px-3">Lọc</button>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã lưu trú</th>
+                            <th>Phòng</th>
+                            <th>Khách đại diện</th>
+                            <th>Thời gian lưu trú</th>
+                            <th>Khách ở</th>
+                            <th>Dịch vụ</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var stay in Model.Stays)
+                        {
+                            var isSelected = Model.SelectedStay?.Id == stay.Id;
+                            var serviceTotal = stay.ServiceUsages.Where(u => u.Status != "Cancelled").Sum(u => u.TotalPrice);
+                            <tr class="@(isSelected ? "table-warning" : "")">
+                                <td>
+                                    <div class="fw-bold">@stay.StayCode</div>
+                                    @if (!string.IsNullOrWhiteSpace(stay.BookingCode))
+                                    {
+                                        <span class="badge bg-light text-dark border small">Đặt: @stay.BookingCode</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-muted">Walk-in</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-bold">Phòng @stay.RoomNumber</div>
+                                    <div class="small text-muted">@stay.RoomType · @stay.PricePerNight.ToString("N0")đ/đêm</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@stay.PrimaryGuestName</div>
+                                    <div class="small text-muted">@stay.PrimaryGuestPhone</div>
+                                </td>
+                                <td class="small">
+                                    <div>Nhận: <strong>@stay.ActualCheckIn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong></div>
+                                    @if (stay.ActualCheckOut.HasValue)
+                                    {
+                                        <div class="text-muted">Trả: @stay.ActualCheckOut.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted">Dự kiến trả: @stay.ExpectedCheckOut.ToString("dd/MM/yyyy")</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary rounded-pill">@stay.Guests.Count khách</span>
+                                </td>
+                                <td class="small">
+                                    <div>@stay.ServiceUsages.Count lượt</div>
+                                    <div class="fw-semibold text-primary">@serviceTotal.ToString("N0")đ</div>
+                                </td>
+                                <td>
+                                    @if (stay.Status == "CheckedIn")
+                                    {
+                                        <span class="badge bg-success">Đang lưu trú</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Đã trả phòng</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-page="/Admin/Stays" asp-route-stayId="@stay.Id" asp-route-statusFilter="@Model.StatusFilter" asp-route-search="@Model.Search"
+                                       class="btn btn-sm @(isSelected ? "btn-dark" : "btn-outline-dark")">
+                                        <i class="bi bi-eye me-1"></i>Chi tiết
+                                    </a>
+                                    @if (stay.Status == "CheckedIn")
+                                    {
+                                        <form method="post" asp-page-handler="CheckOut" class="d-inline">
+                                            <input type="hidden" name="id" value="@stay.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xác nhận trả phòng @stay.RoomNumber (@stay.StayCode)?');">
+                                                Trả phòng
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.Stays.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">Không tìm thấy kỳ lưu trú phù hợp.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chi tiết kỳ lưu trú: Khách lưu trú & Sử dụng dịch vụ -->
+    @if (Model.SelectedStay is not null)
+    {
+        var stay = Model.SelectedStay;
+        var nights = Math.Max(1, ((stay.ActualCheckOut?.ToLocalTime().Date ?? stay.ExpectedCheckOut.Date) - stay.ActualCheckIn.ToLocalTime().Date).Days);
+        var roomSubtotal = nights * stay.PricePerNight;
+        var serviceSubtotal = stay.ServiceUsages.Where(u => u.Status != "Cancelled").Sum(u => u.TotalPrice);
+
+        <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d4af37 !important;">
+            <div class="card-header bg-dark text-white rounded-top-4 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="badge bg-warning text-dark fw-bold me-2">PHÒNG @stay.RoomNumber</span>
+                    <span class="fw-bold">Chi tiết kỳ lưu trú @stay.StayCode</span>
+                    <span class="text-white-50 small ms-2">(@stay.PrimaryGuestName · @stay.PrimaryGuestPhone)</span>
+                </div>
+                <div class="small">
+                    Tạm tính phòng (@nights đêm): <strong class="text-warning">@roomSubtotal.ToString("N0")đ</strong>
+                    <span class="mx-2">|</span>
+                    Dịch vụ: <strong class="text-warning">@serviceSubtotal.ToString("N0")đ</strong>
+                    <span class="mx-2">|</span>
+                    Tổng cộng: <strong class="text-white fs-6">@((roomSubtotal + serviceSubtotal).ToString("N0"))đ</strong>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <!-- Cột trái: Khách lưu trú (KhachLuuTru) -->
+                    <div class="col-lg-6">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-people-fill text-warning me-2"></i>Danh sách khách lưu trú (@stay.Guests.Count)</h6>
+                        <div class="table-responsive mb-3">
+                            <table class="table table-sm table-bordered align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Họ tên</th>
+                                        <th>CCCD / Hộ chiếu</th>
+                                        <th>Quan hệ</th>
+                                        <th class="text-end">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var g in stay.Guests)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">@g.FullName</div>
+                                                @if (!string.IsNullOrWhiteSpace(g.Phone))
+                                                {
+                                                    <div class="small text-muted">@g.Phone</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div>@g.IdentityNumber</div>
+                                                @if (g.DateOfBirth.HasValue)
+                                                {
+                                                    <div class="small text-muted">NS: @g.DateOfBirth.Value.ToString("dd/MM/yyyy")</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge @(g.IsPrimaryGuest ? "bg-warning text-dark" : "bg-light text-dark border")">@(g.Relationship ?? "Khách đi cùng")</span>
+                                            </td>
+                                            <td class="text-end">
+                                                @if (!g.IsPrimaryGuest && stay.Status == "CheckedIn")
+                                                {
+                                                    <form method="post" asp-page-handler="DeleteGuest" class="d-inline">
+                                                        <input type="hidden" name="stayId" value="@stay.Id" />
+                                                        <input type="hidden" name="guestId" value="@g.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Xóa khách">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (stay.Status == "CheckedIn")
+                        {
+                            <form method="post" asp-page-handler="AddGuest" class="p-3 bg-light rounded-3 border">
+                                <input type="hidden" name="stayId" value="@stay.Id" />
+                                <div class="fw-semibold small mb-2"><i class="bi bi-person-plus-fill text-warning me-1"></i>Bổ sung khách đi cùng</div>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <input asp-for="NewGuest.FullName" class="form-control form-control-sm" placeholder="Họ và tên *" required />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input asp-for="NewGuest.IdentityNumber" class="form-control form-control-sm" placeholder="Số CCCD / Hộ chiếu *" required />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input asp-for="NewGuest.Phone" class="form-control form-control-sm" placeholder="Số điện thoại" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input asp-for="NewGuest.DateOfBirth" type="date" class="form-control form-control-sm" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <select asp-for="NewGuest.Relationship" class="form-select form-select-sm">
+                                            <option value="Khách đi cùng">Khách đi cùng</option>
+                                            <option value="Vợ/Chồng">Vợ/Chồng</option>
+                                            <option value="Con">Con</option>
+                                            <option value="Người thân">Người thân</option>
+                                            <option value="Bạn bè">Bạn bè</option>
+                                            <option value="Đồng nghiệp">Đồng nghiệp</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-sm btn-dark fw-semibold">
+                                            <i class="bi bi-plus-circle me-1 text-warning"></i>Thêm khách lưu trú
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        }
+                    </div>
+
+                    <!-- Cột phải: Sử dụng dịch vụ (SuDungDichVu) -->
+                    <div class="col-lg-6">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-concierge-bell-fill text-warning me-2"></i>Dịch vụ đã sử dụng (@stay.ServiceUsages.Count)</h6>
+                        <div class="table-responsive mb-3">
+                            <table class="table table-sm table-bordered align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Dịch vụ</th>
+                                        <th class="text-center">SL</th>
+                                        <th class="text-end">Thành tiền</th>
+                                        <th>Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var u in stay.ServiceUsages)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">@u.ServiceName</div>
+                                                <div class="small text-muted">@u.UnitPrice.ToString("N0")đ / @u.Unit · @u.UsedAt.ToLocalTime().ToString("dd/MM HH:mm")</div>
+                                                @if (!string.IsNullOrWhiteSpace(u.Note))
+                                                {
+                                                    <div class="small text-muted fst-italic">@u.Note</div>
+                                                }
+                                            </td>
+                                            <td class="text-center fw-semibold">@u.Quantity</td>
+                                            <td class="text-end fw-semibold @(u.Status == "Cancelled" ? "text-decoration-line-through text-muted" : "text-primary")">
+                                                @u.TotalPrice.ToString("N0")đ
+                                            </td>
+                                            <td>
+                                                <form method="post" asp-page-handler="UpdateUsageStatus" class="d-flex gap-1">
+                                                    <input type="hidden" name="stayId" value="@stay.Id" />
+                                                    <input type="hidden" name="usageId" value="@u.Id" />
+                                                    <select name="status" class="form-select form-select-sm" style="min-width: 105px;">
+                                                        <option value="Pending" selected="@(u.Status == "Pending")">Đang xử lý</option>
+                                                        <option value="Completed" selected="@(u.Status == "Completed")">Hoàn tất</option>
+                                                        <option value="Cancelled" selected="@(u.Status == "Cancelled")">Đã hủy</option>
+                                                    </select>
+                                                    <button type="submit" class="btn btn-sm btn-outline-dark py-0 px-2">Lưu</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (stay.ServiceUsages.Count == 0)
+                                    {
+                                        <tr><td colspan="4" class="text-center text-muted py-3">Chưa có dịch vụ phát sinh.</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (stay.Status == "CheckedIn")
+                        {
+                            <form method="post" asp-page-handler="AddServiceUsage" class="p-3 bg-light rounded-3 border">
+                                <input type="hidden" name="stayId" value="@stay.Id" />
+                                <div class="fw-semibold small mb-2"><i class="bi bi-plus-square-fill text-warning me-1"></i>Ghi nhận sử dụng dịch vụ</div>
+                                <div class="row g-2">
+                                    <div class="col-md-7">
+                                        <select asp-for="NewUsage.ServiceItemId" class="form-select form-select-sm" required>
+                                            @foreach (var svc in Model.ActiveServices)
+                                            {
+                                                <option value="@svc.Id">@svc.Name (@svc.UnitPrice.ToString("N0")đ / @svc.Unit)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <input asp-for="NewUsage.Quantity" type="number" min="1" max="100" class="form-control form-control-sm" value="1" required />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <select asp-for="NewUsage.Status" class="form-select form-select-sm">
+                                            <option value="Completed">Hoàn tất</option>
+                                            <option value="Pending">Đang xử lý</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <input asp-for="NewUsage.Note" class="form-control form-control-sm" placeholder="Ghi chú yêu cầu dịch vụ (nếu có)..." />
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold">
+                                            <i class="bi bi-check2-circle me-1"></i>Ghi nhận dịch vụ
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

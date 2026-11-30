@@ -1,9 +1,260 @@
-﻿@page
+@page
 @model HotelManagement.Pages.User.GuestsModel
 @{
-    ViewData["Title"] = "Khách lưu trú";
+    ViewData["Title"] = "Cung cấp thông tin khách lưu trú";
 }
-<div class="container py-5">
-    <h2 class="fw-bold">Thông tin khách lưu trú</h2>
-    <p class="text-muted">Quản lý danh sách khách đi cùng đang được phát triển.</p>
+
+<div class="container py-5" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="p-4 rounded-4 text-white mb-4 shadow-sm" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <span class="badge bg-warning text-dark fw-bold mb-2">KHAI BÁO LƯU TRÚ TRỰC TUYẾN</span>
+        <h1 class="h3 fw-bold mb-1">Cung cấp thông tin khách lưu trú</h1>
+        <p class="text-white-50 small mb-0">
+            Tra cứu kỳ lưu trú bằng mã lưu trú, mã đặt phòng hoặc số điện thoại để khai báo đầy đủ thông tin khách đi cùng (CCCD/Hộ chiếu) theo quy định lưu trú.
+        </p>
+    </div>
+
+    <!-- Form tra cứu -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <form method="get" class="row g-2 align-items-center">
+                <div class="col-md-9">
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-warning"></i></span>
+                        <input type="text" name="Lookup" value="@Model.Lookup" class="form-control"
+                               placeholder="Nhập mã lưu trú (ST...), mã đặt phòng (AG...), số điện thoại hoặc số phòng..." required />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-warning btn-lg w-100 fw-semibold text-dark">
+                        Tra cứu phòng
+                    </button>
+                </div>
+            </form>
+            @if (!string.IsNullOrWhiteSpace(Model.DemoHintPhone))
+            {
+                <div class="small text-muted mt-2">
+                    Gợi ý tra cứu nhanh:
+                    <a asp-page="/User/Guests" asp-route-lookup="@Model.DemoHintPhone" class="text-decoration-none fw-semibold text-dark">
+                        <i class="bi bi-telephone text-warning me-1"></i>@Model.DemoHintPhone
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (TempData["Message"] is string msg)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3">
+            <i class="bi bi-check-circle-fill me-2"></i>@msg
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (Model.MatchedStays.Count > 1)
+    {
+        <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+            <span class="small fw-semibold text-muted">Chọn phòng lưu trú:</span>
+            @foreach (var s in Model.MatchedStays)
+            {
+                <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-stayId="@s.Id"
+                   class="btn btn-sm rounded-pill @(Model.SelectedStay?.Id == s.Id ? "btn-dark text-warning" : "btn-outline-dark")">
+                    Phòng @s.RoomNumber (@s.StayCode)
+                </a>
+            }
+        </div>
+    }
+
+    @if (Model.SelectedStay is not null)
+    {
+        var stay = Model.SelectedStay;
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-warning text-dark fw-bold">PHÒNG @stay.RoomNumber (@stay.RoomType)</span>
+                        <span class="badge @(stay.Status == "CheckedIn" ? "bg-success" : "bg-secondary")">
+                            @(stay.Status == "CheckedIn" ? "Đang lưu trú" : "Đã trả phòng")
+                        </span>
+                    </div>
+                    <h2 class="h5 fw-bold mb-1">Mã lưu trú: @stay.StayCode</h2>
+                    <div class="small text-muted">
+                        Khách đại diện: <strong>@stay.PrimaryGuestName</strong> · @stay.PrimaryGuestPhone ·
+                        Nhận phòng: @stay.ActualCheckIn.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ·
+                        Dự kiến trả: @stay.ExpectedCheckOut.ToString("dd/MM/yyyy")
+                    </div>
+                </div>
+                <a asp-page="/User/MyStay" asp-route-lookup="@(Model.Lookup ?? stay.StayCode)" class="btn btn-outline-dark rounded-pill px-3">
+                    <i class="bi bi-luggage me-1"></i>Xem chi tiết kỳ lưu trú
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Danh sách khách lưu trú -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <h3 class="h5 fw-bold mb-3">
+                            <i class="bi bi-people-fill text-warning me-2"></i>Danh sách khách trong phòng (@stay.Guests.Count)
+                        </h3>
+
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var g in stay.Guests)
+                            {
+                                <div class="p-3 rounded-3 border bg-light-subtle d-flex justify-content-between align-items-start gap-3">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <strong class="fs-6">@g.FullName</strong>
+                                            <span class="badge @(g.IsPrimaryGuest ? "bg-warning text-dark" : "bg-secondary-subtle text-dark")">
+                                                @(g.Relationship ?? "Khách đi cùng")
+                                            </span>
+                                        </div>
+                                        <div class="small text-muted">
+                                            <i class="bi bi-person-vcard me-1"></i>CCCD / Hộ chiếu:
+                                            <strong class="@(g.IdentityNumber == "Chờ bổ sung" ? "text-danger" : "text-dark")">@g.IdentityNumber</strong>
+                                        </div>
+                                        <div class="small text-muted">
+                                            @if (!string.IsNullOrWhiteSpace(g.Phone))
+                                            {
+                                                <span class="me-3"><i class="bi bi-telephone me-1"></i>@g.Phone</span>
+                                            }
+                                            @if (g.DateOfBirth.HasValue)
+                                            {
+                                                <span><i class="bi bi-cake2 me-1"></i>@g.DateOfBirth.Value.ToString("dd/MM/yyyy")</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(g.Note))
+                                        {
+                                            <div class="small text-muted fst-italic mt-1">Ghi chú: @g.Note</div>
+                                        }
+                                    </div>
+
+                                    @if (stay.Status == "CheckedIn")
+                                    {
+                                        <div class="d-flex gap-1">
+                                            <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-stayId="@stay.Id" asp-route-editGuestId="@g.Id"
+                                               class="btn btn-sm btn-outline-dark" title="Cập nhật thông tin">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            @if (!g.IsPrimaryGuest)
+                                            {
+                                                <form method="post" asp-page-handler="DeleteGuest" class="d-inline">
+                                                    <input type="hidden" name="Lookup" value="@Model.Lookup" />
+                                                    <input type="hidden" name="stayId" value="@stay.Id" />
+                                                    <input type="hidden" name="guestId" value="@g.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa" onclick="return confirm('Xóa thông tin khách @g.FullName?');">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form khai báo / cập nhật khách -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3 class="h5 fw-bold mb-0">
+                                @(Model.Input.Id > 0 ? "Cập nhật thông tin khách" : "Khai báo khách đi cùng")
+                            </h3>
+                            @if (Model.Input.Id > 0)
+                            {
+                                <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-stayId="@stay.Id" class="btn btn-sm btn-outline-secondary">Hủy sửa</a>
+                            }
+                        </div>
+
+                        @if (stay.Status != "CheckedIn")
+                        {
+                            <div class="alert alert-secondary small mb-0">
+                                Kỳ lưu trú này đã hoàn tất trả phòng, không thể bổ sung hoặc chỉnh sửa danh sách khách lưu trú.
+                            </div>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="SaveGuest">
+                                <input type="hidden" name="Lookup" value="@Model.Lookup" />
+                                <input type="hidden" name="stayId" value="@stay.Id" />
+                                <input type="hidden" asp-for="Input.Id" />
+
+                                <div class="mb-3">
+                                    <label asp-for="Input.FullName" class="form-label small fw-semibold">Họ và tên *</label>
+                                    <input asp-for="Input.FullName" class="form-control" required placeholder="Nhập họ tên theo giấy tờ tùy thân" />
+                                </div>
+                                <div class="mb-3">
+                                    <label asp-for="Input.IdentityNumber" class="form-label small fw-semibold">Số CCCD / CMND / Hộ chiếu *</label>
+                                    <input asp-for="Input.IdentityNumber" class="form-control" required placeholder="VD: 079201001234" />
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label asp-for="Input.Phone" class="form-label small fw-semibold">Số điện thoại</label>
+                                        <input asp-for="Input.Phone" class="form-control" placeholder="09xx..." />
+                                    </div>
+                                    <div class="col-6">
+                                        <label asp-for="Input.DateOfBirth" class="form-label small fw-semibold">Ngày sinh</label>
+                                        <input asp-for="Input.DateOfBirth" type="date" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label asp-for="Input.Relationship" class="form-label small fw-semibold">Quan hệ với chủ phòng</label>
+                                    <select asp-for="Input.Relationship" class="form-select">
+                                        <option value="Khách đi cùng">Khách đi cùng</option>
+                                        <option value="Chủ phòng">Chủ phòng</option>
+                                        <option value="Vợ/Chồng">Vợ/Chồng</option>
+                                        <option value="Con">Con</option>
+                                        <option value="Người thân">Người thân</option>
+                                        <option value="Bạn bè">Bạn bè</option>
+                                        <option value="Đồng nghiệp">Đồng nghiệp</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label asp-for="Input.Note" class="form-label small fw-semibold">Ghi chú thêm</label>
+                                    <input asp-for="Input.Note" class="form-control" placeholder="Yêu cầu đặc biệt (nếu có)..." />
+                                </div>
+
+                                <button type="submit" class="btn btn-warning text-dark fw-semibold w-100 py-2 rounded-pill">
+                                    <i class="bi bi-check-circle me-1"></i>@(Model.Input.Id > 0 ? "Lưu thông tin khách" : "Xác nhận khai báo khách")
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.Lookup))
+    {
+        if (Model.PendingBookings.Count > 0)
+        {
+            var b = Model.PendingBookings[0];
+            <div class="alert alert-info rounded-4 p-4">
+                <h5 class="fw-bold mb-1"><i class="bi bi-info-circle-fill me-2"></i>Đơn đặt phòng @b.BookingCode chưa làm thủ tục nhận phòng</h5>
+                <p class="mb-2">
+                    Đơn đặt phòng của quý khách (<strong>@b.Customer.FullName</strong>, từ @b.CheckIn.ToString("dd/MM/yyyy") đến @b.CheckOut.ToString("dd/MM/yyyy"))
+                    hiện đang ở trạng thái <strong>@(b.Status switch { "Pending" => "Chờ xác nhận", "Confirmed" => "Đã xác nhận - Chờ nhận phòng", _ => "Đã hủy" })</strong>.
+                </p>
+                <p class="small text-muted mb-0">Sau khi quý khách làm thủ tục nhận phòng (Check-in) tại quầy lễ tân, hệ thống sẽ mở form khai báo danh sách khách lưu trú tại đây.</p>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning rounded-4 p-4">
+                <i class="bi bi-search me-2"></i>Không tìm thấy kỳ lưu trú nào khớp với <strong>"@Model.Lookup"</strong>. Vui lòng kiểm tra lại mã lưu trú, mã đặt phòng hoặc số điện thoại.
+            </div>
+        }
+    }
 </div>

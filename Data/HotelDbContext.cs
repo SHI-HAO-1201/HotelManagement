@@ -9,6 +9,11 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<BookingDetail> BookingDetails => Set<BookingDetail>();
+    public DbSet<Stay> Stays => Set<Stay>();
+    public DbSet<StayGuest> StayGuests => Set<StayGuest>();
+    public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
+    public DbSet<ServiceItem> ServiceItems => Set<ServiceItem>();
+    public DbSet<ServiceUsage> ServiceUsages => Set<ServiceUsage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,5 +25,29 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<BookingDetail>().HasOne<Booking>().WithMany(x => x.Details)
             .HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Stay>().HasKey(x => x.Id);
+        modelBuilder.Entity<Stay>().HasIndex(x => x.StayCode).IsUnique();
+        modelBuilder.Entity<Stay>().HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId)
+            .OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<Stay>().HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<StayGuest>().HasKey(x => x.Id);
+        modelBuilder.Entity<StayGuest>().HasOne<Stay>().WithMany(x => x.Guests)
+            .HasForeignKey(x => x.StayId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ServiceCategory>().HasKey(x => x.Id);
+        modelBuilder.Entity<ServiceCategory>().HasIndex(x => x.Name).IsUnique();
+
+        modelBuilder.Entity<ServiceItem>().HasKey(x => x.Id);
+        modelBuilder.Entity<ServiceItem>().HasOne(x => x.Category).WithMany(x => x.Services)
+            .HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ServiceUsage>().HasKey(x => x.Id);
+        modelBuilder.Entity<ServiceUsage>().HasOne<Stay>().WithMany(x => x.ServiceUsages)
+            .HasForeignKey(x => x.StayId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ServiceUsage>().HasOne(x => x.ServiceItem).WithMany()
+            .HasForeignKey(x => x.ServiceItemId).OnDelete(DeleteBehavior.Restrict);
     }
 }
