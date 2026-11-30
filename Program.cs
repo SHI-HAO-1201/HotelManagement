@@ -11,6 +11,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<StayServiceStore>();
+builder.Services.AddSingleton<BillingStore>();
 
 // Bật khi nối database (kiểm tra tên ConnectionStrings trong appsettings.json)
 // builder.Services.AddDbContext<HotelDbContext>(options =>
