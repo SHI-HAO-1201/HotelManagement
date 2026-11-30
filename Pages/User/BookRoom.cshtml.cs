@@ -1,3 +1,79 @@
-﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.ComponentModel.DataAnnotations;
+using HotelManagement.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
 namespace HotelManagement.Pages.User;
-public class BookRoomModel : PageModel { public void OnGet() { } }
+
+public class BookRoomModel(BookingStore store) : PageModel
+{
+    [BindProperty(SupportsGet = true)] public int? RoomNumber { get; set; }
+    [BindProperty(SupportsGet = true)] public string? RoomCode { get; set; }
+    [BindProperty(SupportsGet = true)] public DateTime CheckIn { get; set; } = DateTime.Today.AddDays(1);
+    [BindProperty(SupportsGet = true)] public DateTime CheckOut { get; set; } = DateTime.Today.AddDays(2);
+    [BindProperty(SupportsGet = true)] public int Guests { get; set; }
+    [BindProperty] public BookingInput Input { get; set; } = new();
+    public RoomCategoryItem? SelectedRoom { get; private set; }
+    public string? SuccessMessage { get; private set; }
+    public int Nights => Math.Max(1, (CheckOut.Date - CheckIn.Date).Days);
+    public decimal EstimatedTotal => (SelectedRoom?.PricePerNight ?? 0) * Nights;
+
+    public IActionResult OnGet()
+    {
+        if (RoomNumber is null) return RedirectToPage("/User/Rooms");
+        NormalizeDates();
+        LoadSelectedRoom();
+        return SelectedRoom is null ? NotFound() : Page();
+    }
+
+    public IActionResult OnPost()
+    {
+        NormalizeDates();
+        LoadSelectedRoom();
+        if (SelectedRoom is null) return NotFound();
+        if (!ModelState.IsValid) return Page();
+
+        var booking = store.CreateBooking(Input.FullName, Input.Phone, Input.Email, CheckIn,
+            CheckOut, new[] { RoomNumber!.Value }, Input.Note, out var error);
+        if (booking == null)
+        {
+            ModelState.AddModelError(string.Empty, error!);
+            return Page();
+        }
+
+        SuccessMessage = $"Yêu cầu đã được gửi. Mã đặt phòng: {booking.BookingCode}. Khách sạn sẽ liên hệ xác nhận.";
+        ModelState.Clear();
+        Input = new BookingInput();
+        return Page();
+    }
+
+    private void NormalizeDates()
+    {
+        if (CheckIn == default) CheckIn = DateTime.Today.AddDays(1);
+        if (CheckOut <= CheckIn) CheckOut = CheckIn.AddDays(1);
+    }
+
+    private void LoadSelectedRoom()
+    {
+        SelectedRoom = RoomsModel.GetIndividualHotelRooms()
+            .FirstOrDefault(room => int.TryParse(room.RoomNumber, out var number) && number == RoomNumber &&
+                (string.IsNullOrWhiteSpace(RoomCode) || string.Equals(room.Code, RoomCode, StringComparison.OrdinalIgnoreCase)));
+        if (SelectedRoom is null) return;
+
+        var isBooked = store.Bookings.Any(booking => booking.Status != "Cancelled" &&
+            booking.CheckIn.Date < CheckOut.Date && CheckIn.Date < booking.CheckOut.Date &&
+            booking.Details.Any(detail => detail.RoomNumber == RoomNumber));
+        SelectedRoom.IsAvailable = !isBooked;
+        if (Guests <= 0) Guests = SelectedRoom.MaxGuests;
+    }
+}
+
+public class BookingInput
+{
+    [Required(ErrorMessage = "Vui lòng nhập họ tên.")]
+    [StringLength(120)] public string FullName { get; set; } = "";
+    [Required(ErrorMessage = "Vui lòng nhập số điện thoại.")]
+    [Phone(ErrorMessage = "Số điện thoại không hợp lệ.")] public string Phone { get; set; } = "";
+    [EmailAddress(ErrorMessage = "Email không hợp lệ.")] public string? Email { get; set; }
+    [StringLength(1000)] public string? Note { get; set; }
+}

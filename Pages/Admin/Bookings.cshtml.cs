@@ -1,8 +1,19 @@
-﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+using HotelManagement.Data;
+using HotelManagement.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace HotelManagement.Pages.Admin;
 
-public class BookingsModel : PageModel
+public class BookingsModel(BookingStore store) : PageModel
 {
-    public void OnGet() { }
+    public List<Booking> Bookings { get; private set; } = new();
+    public void OnGet() => Load();
+    public IActionResult OnPostStatus(int id, string status)
+    {
+        if (status is not ("Pending" or "Confirmed" or "Cancelled")) return BadRequest();
+        TempData["Message"] = store.SetStatus(id, status) ? "Đã cập nhật trạng thái đặt phòng." : "Không tìm thấy đặt phòng.";
+        return RedirectToPage();
+    }
+    private void Load() => Bookings = store.Bookings.OrderByDescending(b => b.CreatedAt).ToList();
 }

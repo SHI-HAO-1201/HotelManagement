@@ -1,9 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using HotelManagement.Data;
 
 namespace HotelManagement.Pages.User;
 
-public class RoomsModel : PageModel
+public class RoomsModel(BookingStore bookingStore) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public DateTime CheckIn { get; set; } = DateTime.Today;
@@ -43,7 +44,16 @@ public class RoomsModel : PageModel
             SortBy = null;
         }
 
+        var bookedRoomNumbers = bookingStore.Bookings
+            .Where(b => b.Status != "Cancelled" && b.CheckIn.Date < CheckOut.Date && CheckIn.Date < b.CheckOut.Date)
+            .SelectMany(b => b.Details)
+            .Select(d => d.RoomNumber)
+            .ToHashSet();
         var allRooms = GetIndividualHotelRooms();
+        foreach (var room in allRooms)
+        {
+            room.IsAvailable = !bookedRoomNumbers.Contains(int.Parse(room.RoomNumber));
+        }
 
         var query = allRooms.AsEnumerable();
 
@@ -423,8 +433,15 @@ public class RoomsModel : PageModel
                                 : isSingleRoom ? singlePriceRange : category.PriceRangeText,
                         VisualTheme = category.VisualTheme,
                         IconClass = category.IconClass,
+                        BedroomCount = category.Code == "SUITE" ? 2 : 1,
+                        HasKitchen = category.Code == "SUITE",
+                        HasTV = true,
+                        HasWashingMachine = category.Code == "SUITE",
+                        HasRangeHood = category.Code == "SUITE",
+                        BathroomCount = category.Code == "SUITE" ? 2 : 1,
                         Highlights = new List<string>(category.Highlights)
                     };
+                    individualRoom.BedCount = CountBeds(individualRoom.BedConfig);
                     individualRoom.InventoryItems = BuildInventoryItems(individualRoom);
                     individualRooms.Add(individualRoom);
                 }
@@ -469,10 +486,10 @@ public class RoomsModel : PageModel
             new("Đồ dùng phục vụ khách", "Ly uống trà / cà phê", drinkware, "cái"),
             new("Đồ dùng phục vụ khách", "Khay trà", 1, "cái"),
             new("Đồ dùng phục vụ khách", "Chai nước suối bổ sung mỗi ngày", 2, "chai/ngày"),
-            new("Phòng tắm", "Bồn cầu", 1, "cái"),
+            new("Phòng tắm", "Bồn cầu", room.BathroomCount, "cái"),
             new("Phòng tắm", "Bồn rửa mặt", isSuite ? 2 : 1, "cái"),
-            new("Phòng tắm", "Vòi sen và bộ trộn nước", 1, "bộ"),
-            new("Phòng tắm", "Gương phòng tắm", isSuite ? 2 : 1, "cái"),
+            new("Phòng tắm", "Vòi sen và bộ trộn nước", room.BathroomCount, "bộ"),
+            new("Phòng tắm", "Gương phòng tắm", room.BathroomCount, "cái"),
             new("Phòng tắm", "Máy sấy tóc", 1, "cái"),
             new("Phòng tắm", "Khăn tắm", room.MaxGuests + 1, "cái"),
             new("Phòng tắm", "Khăn mặt", room.MaxGuests + 1, "cái"),
@@ -502,6 +519,12 @@ public class RoomsModel : PageModel
 
         if (isSuite)
         {
+            items.Add(new("Phòng bếp", "Bếp nấu", 1, "bộ"));
+            items.Add(new("Phòng bếp", "Máy hút mùi", 1, "cái"));
+            items.Add(new("Phòng bếp", "Chậu rửa và vòi nước", 1, "bộ"));
+            items.Add(new("Phòng bếp", "Tủ lạnh", 1, "cái"));
+            items.Add(new("Phòng bếp", "Lò vi sóng", 1, "cái"));
+            items.Add(new("Giặt ủi", "Máy giặt", 1, "cái"));
             items.Add(new("Phòng tắm", "Bồn tắm nằm", 1, "cái"));
             items.Add(new("Điện tử & điện", "Máy pha cà phê", 1, "cái"));
             items.Add(new("Phòng khách", "Sofa tiếp khách", 1, "bộ"));
@@ -510,6 +533,15 @@ public class RoomsModel : PageModel
 
         return items;
     }
+
+    private static int CountBeds(string bedConfig) => bedConfig
+        .Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .Where(part => part.Contains("giường", StringComparison.OrdinalIgnoreCase))
+        .Sum(part =>
+        {
+            var firstWord = part.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+            return int.TryParse(firstWord, out var count) ? count : 1;
+        });
 }
 
 public class RoomCategoryItem
@@ -529,6 +561,13 @@ public class RoomCategoryItem
     public int AreaSqm { get; set; }
     public string CapacityText { get; set; } = "";
     public int MaxGuests { get; set; }
+    public int BedroomCount { get; set; } = 1;
+    public int BedCount { get; set; }
+    public int BathroomCount { get; set; } = 1;
+    public bool HasKitchen { get; set; }
+    public bool HasTV { get; set; }
+    public bool HasWashingMachine { get; set; }
+    public bool HasRangeHood { get; set; }
     public string BedConfig { get; set; } = "";
     public string ViewDescription { get; set; } = "";
     public decimal PricePerNight { get; set; }

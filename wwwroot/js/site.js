@@ -2,6 +2,7 @@
     const inventoryModalElement = document.getElementById("roomInventoryModal");
     const inventoryModalBody = document.getElementById("roomInventoryModalBody");
     const inventoryModalTitle = document.getElementById("roomInventoryModalTitle");
+    const fullDetailsModal = document.getElementById("roomFullDetailsModal");
 
     function clearPageTransitionEffects() {
         document.getElementById("pageTransitionOverlay")?.classList.remove("is-leaving");
@@ -23,10 +24,10 @@
     function openRoomInventory(trigger) {
         if (!inventoryModalElement || !inventoryModalBody || !inventoryModalTitle) return;
 
-        const template = document.getElementById(trigger.dataset.inventoryTemplate);
+        const template = document.getElementById(trigger.dataset.summaryTemplate);
         if (!template) return;
 
-        inventoryModalTitle.textContent = `Vật dụng trong phòng ${trigger.dataset.roomNumber}`;
+        inventoryModalTitle.textContent = `Thông tin chính phòng ${trigger.dataset.roomNumber}`;
         inventoryModalBody.replaceChildren(template.content.cloneNode(true));
 
         if (typeof inventoryModalElement.showModal === "function") {
@@ -45,13 +46,38 @@
     inventoryModalElement?.addEventListener("click", function (event) {
         if (event.target === inventoryModalElement) closeRoomInventory();
     });
+    const fullDetailsButton = document.getElementById("showRoomFullDetails");
+    const closeFullDetails = function () {
+        if (fullDetailsModal?.open) fullDetailsModal.close();
+        document.body.classList.remove("room-inventory-open");
+        clearPageTransitionEffects();
+    };
+
+    fullDetailsButton?.addEventListener("click", function () {
+        if (!fullDetailsModal) return;
+        if (typeof fullDetailsModal.showModal === "function") fullDetailsModal.showModal();
+        else fullDetailsModal.classList.add("is-open");
+        document.body.classList.add("room-inventory-open");
+    });
+    fullDetailsModal?.querySelector(".room-inventory-close")?.addEventListener("click", closeFullDetails);
+    fullDetailsModal?.addEventListener("click", function (event) {
+        if (event.target === fullDetailsModal) closeFullDetails();
+    });
+    fullDetailsModal?.addEventListener("close", function () {
+        document.body.classList.remove("room-inventory-open");
+        clearPageTransitionEffects();
+    });
+
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && (inventoryModalElement?.open || inventoryModalElement?.classList.contains("is-open"))) {
             closeRoomInventory();
         }
+        if (event.key === "Escape" && (fullDetailsModal?.open || fullDetailsModal?.classList.contains("is-open"))) {
+            closeFullDetails();
+        }
     });
 
-    document.querySelectorAll("[data-inventory-template]").forEach(function (trigger) {
+    document.querySelectorAll("[data-summary-template]").forEach(function (trigger) {
         trigger.addEventListener("dblclick", function () {
             openRoomInventory(trigger);
         });

@@ -1,4 +1,9 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.BookingsModel
-
-<h1>Bookings</h1>
+@{ ViewData["Title"] = "Quản lý đặt phòng"; }
+<div class="container-fluid py-4"><h1 class="h3 mb-3">Quản lý đặt phòng</h1>
+@if (TempData["Message"] is string message) { <div class="alert alert-info">@message</div> }
+<div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Ngày lưu trú</th><th>Phòng</th><th>Trạng thái</th><th>Yêu cầu lúc</th><th></th></tr></thead><tbody>
+@foreach (var booking in Model.Bookings) { <tr><td class="fw-semibold">@booking.BookingCode</td><td>@booking.Customer.FullName<br/><small>@booking.Customer.Phone · @booking.Customer.Email</small></td><td>@booking.CheckIn.ToString("dd/MM/yyyy") – @booking.CheckOut.ToString("dd/MM/yyyy")</td><td>@string.Join(", ", booking.Details.Select(x => $"{x.RoomNumber} ({x.RoomType})"))</td><td><span class="badge @(booking.Status == "Confirmed" ? "bg-success" : booking.Status == "Cancelled" ? "bg-secondary" : "bg-warning text-dark")">@(booking.Status switch { "Pending" => "Chờ xác nhận", "Confirmed" => "Đã xác nhận", _ => "Đã hủy" })</span></td><td>@booking.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td><form method="post" asp-page-handler="Status" class="d-flex gap-1"><input type="hidden" name="id" value="@booking.Id"/><select name="status" class="form-select form-select-sm"><option value="Pending" selected="@(booking.Status == "Pending")">Chờ xác nhận</option><option value="Confirmed" selected="@(booking.Status == "Confirmed")">Xác nhận</option><option value="Cancelled" selected="@(booking.Status == "Cancelled")">Hủy</option></select><button class="btn btn-sm btn-primary">Lưu</button></form></td></tr> }
+@if (Model.Bookings.Count == 0) { <tr><td colspan="7" class="text-center text-muted">Chưa có yêu cầu đặt phòng.</td></tr> }
+</tbody></table></div></div>
