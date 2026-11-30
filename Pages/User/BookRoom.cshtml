@@ -1,9 +1,33 @@
-﻿@page
+@page
 @model HotelManagement.Pages.User.BookRoomModel
-@{
-    ViewData["Title"] = "Đặt phòng";
-}
-<div class="container py-5">
-    <h2 class="fw-bold">Đặt phòng</h2>
-    <p class="text-muted">Biểu mẫu đặt phòng đang được phát triển.</p>
+@{ ViewData["Title"] = "Đặt phòng"; }
+<div class="container py-5" style="max-width: 1000px">
+    <h1 class="fw-bold mb-2">Gửi yêu cầu đặt phòng</h1>
+    <p class="text-muted">Chọn ngày lưu trú và phòng còn trống. Khách sạn sẽ liên hệ xác nhận đặt phòng.</p>
+    @if (Model.SuccessMessage is not null) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+    <form method="post" class="card card-body shadow-sm">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <h5>Thông tin khách hàng</h5>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4"><label asp-for="Input.FullName" class="form-label">Họ và tên *</label><input asp-for="Input.FullName" class="form-control"/><span asp-validation-for="Input.FullName" class="text-danger"></span></div>
+            <div class="col-md-4"><label asp-for="Input.Phone" class="form-label">Số điện thoại *</label><input asp-for="Input.Phone" class="form-control"/><span asp-validation-for="Input.Phone" class="text-danger"></span></div>
+            <div class="col-md-4"><label asp-for="Input.Email" class="form-label">Email</label><input asp-for="Input.Email" class="form-control"/><span asp-validation-for="Input.Email" class="text-danger"></span></div>
+            <div class="col-md-3"><label asp-for="Input.CheckIn" class="form-label">Ngày nhận phòng</label><input asp-for="Input.CheckIn" class="form-control"/><span asp-validation-for="Input.CheckIn" class="text-danger"></span></div>
+            <div class="col-md-3"><label asp-for="Input.CheckOut" class="form-label">Ngày trả phòng</label><input asp-for="Input.CheckOut" class="form-control"/><span asp-validation-for="Input.CheckOut" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Input.Note" class="form-label">Ghi chú</label><input asp-for="Input.Note" class="form-control" placeholder="Yêu cầu đặc biệt (nếu có)"/></div>
+        </div>
+        <h5>Chọn phòng</h5>
+        @if (Model.Rooms.Count == 0) { <div class="alert alert-warning">Không còn phòng trống trong khoảng ngày đã chọn. Hãy đổi ngày lưu trú.</div> }
+        <div class="row g-2 mb-4">
+            @foreach (var room in Model.Rooms)
+            {
+                <div class="col-md-6"><label class="border rounded p-3 d-flex gap-3 align-items-start h-100 w-100">
+                    <input class="form-check-input mt-1" type="checkbox" name="Input.RoomNumbers" value="@room.RoomNumber" checked="@(Model.Input.RoomNumbers.Contains(int.Parse(room.RoomNumber)))" />
+                    <span><strong>Phòng @room.RoomNumber · @room.Name</strong><br/><span class="text-muted">@room.MaxGuests khách · @room.PricePerNight.ToString("N0")đ / đêm</span></span>
+                </label></div>
+            }
+        </div>
+        <button class="btn btn-warning btn-lg fw-semibold align-self-start" disabled="@(Model.Rooms.Count == 0)">Gửi yêu cầu đặt phòng</button>
+    </form>
 </div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,4 +1,8 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.ReportsModel
-
-<h1>Reports</h1>
+@{ ViewData["Title"] = "Báo cáo đặt phòng"; }
+<div class="container-fluid py-4"><h1 class="h3 mb-3">Báo cáo đặt phòng</h1>
+<form method="get" class="card card-body mb-4"><div class="row g-3 align-items-end"><div class="col-auto"><label asp-for="From" class="form-label">Từ ngày tạo</label><input asp-for="From" type="date" class="form-control"/></div><div class="col-auto"><label asp-for="To" class="form-label">Đến ngày tạo</label><input asp-for="To" type="date" class="form-control"/></div><div class="col-auto"><button class="btn btn-primary">Xem báo cáo</button></div></div></form>
+<div class="row g-3 mb-4"><div class="col-6 col-lg"><div class="card card-body"><small>Tổng yêu cầu</small><strong class="fs-3">@Model.Total</strong></div></div><div class="col-6 col-lg"><div class="card card-body"><small>Chờ xác nhận</small><strong class="fs-3">@Model.Pending</strong></div></div><div class="col-6 col-lg"><div class="card card-body"><small>Đã xác nhận</small><strong class="fs-3">@Model.Confirmed</strong></div></div><div class="col-6 col-lg"><div class="card card-body"><small>Đã hủy</small><strong class="fs-3">@Model.Cancelled</strong></div></div><div class="col-6 col-lg"><div class="card card-body"><small>Đêm phòng đã yêu cầu*</small><strong class="fs-3">@Model.RoomNights</strong></div></div></div>
+<p class="text-muted small">* Tổng số phòng nhân số đêm, không tính yêu cầu đã hủy.</p>
+<div class="table-responsive"><table class="table table-striped"><thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Ngày lưu trú</th><th>Số phòng</th><th>Trạng thái</th><th>Ngày yêu cầu</th></tr></thead><tbody>@foreach (var b in Model.Rows) { <tr><td>@b.BookingCode</td><td>@b.Customer.FullName (@b.Customer.Phone)</td><td>@b.CheckIn.ToString("dd/MM/yyyy") – @b.CheckOut.ToString("dd/MM/yyyy")</td><td>@b.Details.Count</td><td>@(b.Status switch { "Pending" => "Chờ xác nhận", "Confirmed" => "Đã xác nhận", _ => "Đã hủy" })</td><td>@b.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td></tr> }@if (Model.Rows.Count == 0) { <tr><td colspan="6" class="text-center text-muted">Không có đặt phòng trong khoảng thời gian này.</td></tr> }</tbody></table></div></div>

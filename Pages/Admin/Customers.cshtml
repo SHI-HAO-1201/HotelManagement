@@ -1,4 +1,28 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.CustomersModel
-
-<h1>Customers</h1>
+@{ ViewData["Title"] = "Quản lý khách hàng"; }
+<div class="container-fluid py-4">
+    <h1 class="h3 mb-3">Quản lý khách hàng</h1>
+    @if (TempData["Message"] is string message) { <div class="alert alert-info">@message</div> }
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <form method="post" asp-page-handler="Save" class="card card-body mb-4">
+        <input asp-for="Input.Id" type="hidden" />
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3"><label asp-for="Input.FullName" class="form-label">Họ tên</label><input asp-for="Input.FullName" class="form-control" /></div>
+            <div class="col-md-2"><label asp-for="Input.Phone" class="form-label">Điện thoại</label><input asp-for="Input.Phone" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="Input.Email" class="form-label">Email</label><input asp-for="Input.Email" class="form-control" /></div>
+            <div class="col-md-2"><label asp-for="Input.IdentityNumber" class="form-label">CCCD/Hộ chiếu</label><input asp-for="Input.IdentityNumber" class="form-control" /></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100">Lưu khách hàng</button></div>
+        </div>
+        <span asp-validation-for="Input.FullName" class="text-danger"></span><span asp-validation-for="Input.Phone" class="text-danger"></span><span asp-validation-for="Input.Email" class="text-danger"></span>
+    </form>
+    <div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Họ tên</th><th>Điện thoại</th><th>Email</th><th>CCCD/Hộ chiếu</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
+    @foreach (var customer in Model.Customers) { <tr><td>@customer.FullName</td><td>@customer.Phone</td><td>@customer.Email</td><td>@customer.IdentityNumber</td><td>@customer.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td><td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-primary edit-customer" data-id="@customer.Id" data-name="@customer.FullName" data-phone="@customer.Phone" data-email="@customer.Email" data-identity="@customer.IdentityNumber">Sửa</button>
+        <form method="post" asp-page-handler="Delete" class="d-inline"><input type="hidden" name="id" value="@customer.Id"/><button class="btn btn-sm btn-outline-danger">Xóa</button></form></td></tr> }
+    @if (Model.Customers.Count == 0) { <tr><td colspan="6" class="text-center text-muted">Chưa có khách hàng.</td></tr> }
+    </tbody></table></div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> <script>
+document.querySelectorAll('.edit-customer').forEach(button => button.addEventListener('click', () => { const data=button.dataset; document.getElementById('Input_Id').value=data.id; document.getElementById('Input_FullName').value=data.name; document.getElementById('Input_Phone').value=data.phone; document.getElementById('Input_Email').value=data.email; document.getElementById('Input_IdentityNumber').value=data.identity; window.scrollTo({top:0,behavior:'smooth'}); }));
+</script> }
