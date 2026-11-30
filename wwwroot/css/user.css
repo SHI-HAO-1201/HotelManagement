@@ -558,6 +558,68 @@ main.page-enter {
     cursor: zoom-in;
 }
 
+.room-detail-photo {
+    position: relative;
+    min-height: 300px;
+    padding: 1.5rem;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    isolation: isolate;
+    background-size: cover;
+}
+
+.room-detail-photo::before,
+.room-detail-modal-view::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(180deg, rgba(7, 13, 28, 0.08) 0%, rgba(7, 13, 28, 0.18) 34%, rgba(7, 13, 28, 0.88) 100%),
+        radial-gradient(ellipse at 78% 24%, rgba(255, 231, 172, 0.78) 0 12%, transparent 12.5%),
+        linear-gradient(90deg, transparent 0 56%, rgba(255,255,255,0.28) 56.5% 57.5%, transparent 58%),
+        linear-gradient(135deg, rgba(230, 195, 143, 0.6), rgba(35, 54, 83, 0.5));
+}
+
+.room-detail-photo.suite-visual-2::before,
+.room-detail-modal-view.suite-visual-2::before {
+    background:
+        linear-gradient(180deg, rgba(7, 13, 28, 0.05) 0%, rgba(7, 13, 28, 0.16) 35%, rgba(7, 13, 28, 0.9) 100%),
+        radial-gradient(ellipse at 78% 24%, rgba(255, 216, 151, 0.8) 0 13%, transparent 13.5%),
+        linear-gradient(90deg, transparent 0 56%, rgba(255,255,255,0.3) 56.5% 57.5%, transparent 58%),
+        linear-gradient(135deg, #806348, #1d4a65);
+}
+
+.room-detail-photo.suite-visual-3::before,
+.room-detail-modal-view.suite-visual-3::before {
+    background:
+        linear-gradient(180deg, rgba(7, 13, 28, 0.05) 0%, rgba(7, 13, 28, 0.15) 35%, rgba(7, 13, 28, 0.9) 100%),
+        radial-gradient(ellipse at 78% 24%, rgba(255, 226, 184, 0.85) 0 14%, transparent 14.5%),
+        linear-gradient(90deg, transparent 0 56%, rgba(255,255,255,0.35) 56.5% 57.5%, transparent 58%),
+        linear-gradient(135deg, #243657, #8a6b47 62%, #17405f);
+}
+
+.room-detail-photo-caption {
+    max-width: 36rem;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.room-detail-modal-view {
+    position: relative;
+    min-height: 190px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #0f172a, #1d4ed8);
+}
+
 .room-inventory-trigger:focus-visible {
     outline: 3px solid #ffffff;
     outline-offset: -7px;

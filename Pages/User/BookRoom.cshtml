@@ -14,22 +14,25 @@
         <div class="row g-4 align-items-start">
             <div class="col-lg-5">
                 <section class="card border-0 shadow-sm overflow-hidden">
-                    <div class="p-4 bg-dark text-white">
-                        <span class="badge bg-warning text-dark mb-3">@Model.SelectedRoom.Badge</span>
-                        <div class="small text-white-50">PHÒNG @Model.SelectedRoom.RoomNumber · TẦNG @Model.SelectedRoom.Floor</div>
-                        <h2 class="h3 fw-bold mt-1 mb-2">@Model.SelectedRoom.Name</h2>
-                        <p class="mb-0 text-white-50">@Model.SelectedRoom.VietnameseTitle</p>
+                    <div class="room-detail-photo @Model.SelectedRoom.VisualTheme">
+                        <span class="badge bg-warning text-dark align-self-start">@Model.SelectedRoom.Badge</span>
+                        <div class="room-detail-photo-caption">
+                            <div class="small text-white-50">PHÒNG @Model.SelectedRoom.RoomNumber · TẦNG @Model.SelectedRoom.Floor</div>
+                            <h2 class="h3 fw-bold mt-1 mb-1">@Model.SelectedRoom.Name</h2>
+                            <p class="mb-0 text-white-50">@Model.SelectedRoom.VietnameseTitle · @Model.SelectedRoom.ViewDescription</p>
+                        </div>
                     </div>
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
                             <div><div class="small text-muted">Giá ưu đãi trực tuyến</div><strong class="fs-3 text-warning">@Model.SelectedRoom.PricePerNight.ToString("N0")đ</strong><span class="text-muted"> / đêm</span></div>
                             <span class="badge @(Model.SelectedRoom.IsAvailable ? "bg-success" : "bg-danger")">@(Model.SelectedRoom.IsAvailable ? "Còn trống" : "Đã có người đặt")</span>
                         </div>
-                        <p class="text-muted">@Model.SelectedRoom.ViewDescription</p>
                         <div class="row g-2 mb-3">
                             <div class="col-6"><div class="border rounded p-2 h-100"><small class="text-muted d-block">Sức chứa</small><strong>@Model.SelectedRoom.MaxGuests khách</strong></div></div>
                             <div class="col-6"><div class="border rounded p-2 h-100"><small class="text-muted d-block">Diện tích</small><strong>@Model.SelectedRoom.AreaSqm m²</strong></div></div>
-                            <div class="col-12"><div class="border rounded p-2"><small class="text-muted d-block">Giường</small><strong>@Model.SelectedRoom.BedConfig</strong></div></div>
+                            <div class="col-6"><div class="border rounded p-2 h-100"><small class="text-muted d-block">Phòng ngủ / vệ sinh</small><strong>@Model.SelectedRoom.BedroomCount / @Model.SelectedRoom.BathroomCount</strong></div></div>
+                            <div class="col-6"><div class="border rounded p-2 h-100"><small class="text-muted d-block">Phòng bếp</small><strong>@(Model.SelectedRoom.HasKitchen ? "Có" : "Không")</strong></div></div>
+                            <div class="col-12"><div class="border rounded p-2"><small class="text-muted d-block">@Model.SelectedRoom.BedCount giường</small><strong>@Model.SelectedRoom.BedConfig</strong></div></div>
                         </div>
                         <h3 class="h6 fw-bold">Tiện nghi nổi bật</h3>
                         <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
@@ -38,6 +41,9 @@
                                 <li><i class="bi bi-check-circle-fill text-warning me-2"></i>@highlight</li>
                             }
                         </ul>
+                        <button type="button" class="btn btn-outline-dark w-100 mt-3" id="showRoomFullDetails">
+                            <i class="bi bi-card-list me-2"></i>Xem chi tiết phòng
+                        </button>
                     </div>
                 </section>
             </div>
@@ -64,6 +70,47 @@
                 </form>
             </div>
         </div>
+
+        <dialog class="room-inventory-dialog" id="roomFullDetailsModal" aria-labelledby="roomFullDetailsTitle">
+            <div class="room-inventory-content">
+                <div class="room-inventory-header">
+                    <div>
+                        <div class="small text-warning fw-bold">THIẾT KẾ & NỘI THẤT</div>
+                        <h2 class="h5 fw-bold mb-0" id="roomFullDetailsTitle">Chi tiết phòng @Model.SelectedRoom.RoomNumber</h2>
+                    </div>
+                    <button type="button" class="room-inventory-close" aria-label="Đóng">&times;</button>
+                </div>
+                <div class="room-inventory-body">
+                    <div class="room-detail-modal-view @Model.SelectedRoom.VisualTheme mb-4">
+                        <div class="small fw-bold text-white">@Model.SelectedRoom.Name · @Model.SelectedRoom.VietnameseTitle</div>
+                        <p class="text-white mb-0">@Model.SelectedRoom.ViewDescription</p>
+                    </div>
+                    <div class="row g-2 mb-4">
+                        <div class="col-6 col-md-3"><div class="border rounded p-3 h-100"><small class="text-muted d-block">Phòng ngủ</small><strong>@Model.SelectedRoom.BedroomCount</strong></div></div>
+                        <div class="col-6 col-md-3"><div class="border rounded p-3 h-100"><small class="text-muted d-block">Nhà vệ sinh</small><strong>@Model.SelectedRoom.BathroomCount</strong></div></div>
+                        <div class="col-6 col-md-3"><div class="border rounded p-3 h-100"><small class="text-muted d-block">Giường</small><strong>@Model.SelectedRoom.BedCount</strong></div></div>
+                        <div class="col-6 col-md-3"><div class="border rounded p-3 h-100"><small class="text-muted d-block">Phòng bếp</small><strong>@(Model.SelectedRoom.HasKitchen ? "Có" : "Không")</strong></div></div>
+                    </div>
+                    @foreach (var group in Model.SelectedRoom.InventoryItems.GroupBy(item => item.Category))
+                    {
+                        <section class="room-inventory-group mb-4">
+                            <h3 class="h6 fw-bold text-dark border-bottom pb-2">@group.Key</h3>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th>Vật dụng / thiết bị</th><th class="text-end">Số lượng</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var item in group)
+                                        {
+                                            <tr><td>@item.Name</td><td class="text-end fw-semibold">@item.Quantity @item.Unit</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    }
+                </div>
+            </div>
+        </dialog>
     }
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }
