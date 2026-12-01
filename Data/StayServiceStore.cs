@@ -1,5 +1,4 @@
 using HotelManagement.Models;
-using HotelManagement.Pages.User;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Data;
@@ -55,7 +54,7 @@ public class StayServiceStore
         var reservedRooms = _bookingStore.Bookings
             .Where(b => b.Status != "Cancelled" && b.CheckIn.Date <= DateTime.Today && DateTime.Today < b.CheckOut.Date)
             .SelectMany(b => b.Details).Select(d => d.RoomNumber).ToHashSet();
-        var rooms = RoomsModel.GetIndividualHotelRooms();
+        var rooms = HotelRoomCatalog.GetIndividualHotelRooms();
         var available = rooms.Where(r => !reservedRooms.Contains(int.Parse(r.RoomNumber))).ToList();
         if (available.Count < 2) return;
 
@@ -297,7 +296,7 @@ public class StayServiceStore
         if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(phone)) { error = "Vui lòng nhập họ tên và số điện thoại khách hàng."; return null; }
         if (string.IsNullOrWhiteSpace(identityNumber)) { error = "Vui lòng nhập CCCD/CMND hoặc hộ chiếu khi nhận phòng."; return null; }
         if (expectedCheckOut.Date <= DateTime.Today) { error = "Ngày trả phòng dự kiến phải sau hôm nay."; return null; }
-        var room = RoomsModel.GetIndividualHotelRooms().FirstOrDefault(r => int.TryParse(r.RoomNumber, out var n) && n == roomNumber);
+        var room = HotelRoomCatalog.GetIndividualHotelRooms().FirstOrDefault(r => int.TryParse(r.RoomNumber, out var n) && n == roomNumber);
         if (room == null) { error = "Số phòng không tồn tại trong hệ thống."; return null; }
 
         using var db = _dbFactory.CreateDbContext();

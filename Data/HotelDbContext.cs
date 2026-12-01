@@ -11,6 +11,10 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<RoomType> RoomTypes => Set<RoomType>();
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<RoomPrice> RoomPrices => Set<RoomPrice>();
+    public DbSet<RoomInventoryAsset> RoomInventoryAssets => Set<RoomInventoryAsset>();
 
     // Module 3 & 4: Khách hàng, Đặt phòng, Lưu trú, Dịch vụ
     public DbSet<Customer> Customers => Set<Customer>();
@@ -126,5 +130,37 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             .HasForeignKey(x => x.StayId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ServiceUsage>().HasOne(x => x.ServiceItem).WithMany()
             .HasForeignKey(x => x.ServiceItemId).OnDelete(DeleteBehavior.Restrict);
+        // ---- Room catalog (Code First) ----
+        modelBuilder.Entity<RoomType>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.IsActive).HasDefaultValue(true);
+            entity.HasIndex(x => x.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<Room>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.RoomNumber).IsUnique();
+            entity.HasOne(x => x.RoomType).WithMany(x => x.Rooms)
+                .HasForeignKey(x => x.RoomTypeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RoomPrice>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.PricePerNight).HasColumnType("decimal(18,2)");
+            entity.HasIndex(x => new { x.RoomId, x.EffectiveFrom }).IsUnique();
+            entity.HasOne(x => x.Room).WithMany(x => x.Prices)
+                .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RoomInventoryAsset>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.RoomId);
+            entity.HasOne(x => x.Room).WithMany(x => x.InventoryItems)
+                .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

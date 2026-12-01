@@ -1,8 +1,109 @@
-﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+using HotelManagement.Data;
+using HotelManagement.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.Admin;
 
-public class AmenitiesModel : PageModel
+public class AmenitiesModel(HotelDbContext db) : PageModel
 {
-    public void OnGet() { }
+    public List<RoomTypeInventorySection> RoomTypes { get; private set; } = new();
+
+    [TempData]
+    public string? StatusMessage { get; set; }
+
+    public async Task OnGetAsync() => await LoadAsync();
+
+    public async Task<IActionResult> OnPostAddAsync(string roomTypeCode, string category, string name, int quantity, string unit, bool isEssential)
+    {
+        if (string.IsNullOrWhiteSpace(roomTypeCode) || string.IsNullOrWhiteSpace(category)
+            || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(unit) || quantity < 0)
+            return BadRequest();
+
+        var rooms = await db.Rooms.Include(room => room.InventoryItems).Include(room => room.RoomType)
+            .Where(room => room.RoomType != null && room.RoomType.Code == roomTypeCode).ToListAsync();
+        if (rooms.Count == 0) return NotFound();
+        foreach (var room in rooms)
+        {
+            if (!room.InventoryItems.Any(item => item.Category == category && item.Name == name))
+                room.InventoryItems.Add(new RoomInventoryAsset
+                {
+                    Category = category.Trim(), Name = name.Trim(), Quantity = quantity,
+                    Unit = unit.Trim(), IsEssential = isEssential
+                });
+        }
+        await db.SaveChangesAsync();
+        StatusMessage = $"Đã thêm “{name.Trim()}” vào {rooms.Count} phòng {roomTypeCode}.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostEditAsync(string roomTypeCode, string oldCategory, string oldName, string category, string name, int quantity, string unit, bool isEssential)
+    {
+        if (string.IsNullOrWhiteSpace(roomTypeCode) || string.IsNullOrWhiteSpace(category)
+            || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(unit) || quantity < 0)
+            return BadRequest();
+        var items = await GetScopedItemsAsync(roomTypeCode, oldCategory, oldName);
+        if (items.Count == 0) return NotFound();
+        foreach (var item in items)
+        {
+            item.Category = category.Trim(); item.Name = name.Trim(); item.Quantity = quantity;
+            item.Unit = unit.Trim(); item.IsEssential = isEssential;
+        }
+        await db.SaveChangesAsync();
+        StatusMessage = $"Đã cập nhật “{name.Trim()}” cho {items.Count} phòng {roomTypeCode}.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(string roomTypeCode, string category, string name)
+    {
+        var items = await GetScopedItemsAsync(roomTypeCode, category, name);
+        if (items.Count == 0) return NotFound();
+        db.RoomInventoryAssets.RemoveRange(items);
+        await db.SaveChangesAsync();
+        StatusMessage = $"Đã xóa “{name}” khỏi {items.Count} phòng {roomTypeCode}.";
+        return RedirectToPage();
+    }
+
+    private async Task<List<RoomInventoryAsset>> GetScopedItemsAsync(string roomTypeCode, string category, string name) =>
+        await db.RoomInventoryAssets.Where(item => item.Category == category && item.Name == name
+            && item.Room != null && item.Room.RoomType != null && item.Room.RoomType.Code == roomTypeCode).ToListAsync();
+
+    private async Task LoadAsync()
+    {
+        var types = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).OrderBy(type => type.Name)
+            .Select(type => new { type.Code, type.Name }).ToListAsync();
+        var roomCounts = await db.Rooms.AsNoTracking().GroupBy(room => room.RoomType!.Code)
+            .Select(group => new { Code = group.Key, Count = group.Count() }).ToListAsync();
+        var rows = await db.RoomInventoryAssets.AsNoTracking()
+            .Where(item => item.Room != null && item.Room.RoomType != null)
+            .Select(item => new
+            {
+                RoomTypeCode = item.Room!.RoomType!.Code,
+                item.Category, item.Name, item.Unit, item.IsEssential, item.Quantity
+            }).ToListAsync();
+
+        var displayOrder = new[] { "STANDARD", "SUPERIOR", "DELUXE", "PREMIER", "SUITE" };
+        RoomTypes = types.OrderBy(type => Array.IndexOf(displayOrder, type.Code))
+            .Select(type =>
+        {
+            var typeRows = rows.Where(row => row.RoomTypeCode == type.Code).ToList();
+            var items = typeRows.GroupBy(row => new { row.Category, row.Name, row.Unit, row.IsEssential })
+                .Select(group => new InventoryAggregate(
+                    type.Code, group.Key.Category, group.Key.Name, group.Key.Unit, group.Key.IsEssential,
+                    group.Min(item => item.Quantity), group.Max(item => item.Quantity), group.Count()))
+                .OrderBy(item => item.Category).ThenBy(item => item.Name).ToList();
+            var groups = items.GroupBy(item => item.Category)
+                .Select(group => new InventoryGroup(group.Key, group.ToList())).ToList();
+            return new RoomTypeInventorySection(type.Code, type.Name,
+                roomCounts.FirstOrDefault(count => count.Code == type.Code)?.Count ?? 0, groups);
+        }).ToList();
+    }
+}
+
+public sealed record RoomTypeInventorySection(string Code, string Name, int RoomCount, List<InventoryGroup> Groups);
+public sealed record InventoryGroup(string Category, List<InventoryAggregate> Items);
+public sealed record InventoryAggregate(string RoomTypeCode, string Category, string Name, string Unit, bool IsEssential, int MinQuantity, int MaxQuantity, int RoomCount)
+{
+    public string QuantityText => MinQuantity == MaxQuantity ? $"{MinQuantity} {Unit}" : $"{MinQuantity}–{MaxQuantity} {Unit}";
 }

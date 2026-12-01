@@ -1,4 +1,117 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.AmenitiesModel
+@{
+    ViewData["Title"] = "Tiện nghi & vật dụng";
+}
 
-<h1>Amenities</h1>
+<div class="container-fluid px-0">
+    <div class="p-4 rounded-4 text-white mb-4" style="background:linear-gradient(125deg,#090e1a,#162c5e);border:1px solid #d4af37">
+        <span class="badge bg-warning text-dark fw-bold mb-2">QUẢN LÝ PHÒNG • VẬT DỤNG</span>
+        <h2 class="fw-bold mb-1">Tiện nghi & định mức vật dụng</h2>
+        <p class="text-white-50 mb-0">Danh mục của cả 5 hạng phòng, đồng bộ với chi tiết phòng của khách và trang Bảo trì. Thay đổi chỉ áp dụng cho hạng phòng được chọn.</p>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="alert alert-success rounded-3">@Model.StatusMessage</div>
+    }
+
+    <div class="row g-4">
+    @foreach (var type in Model.RoomTypes)
+    {
+        <div class="col-12 col-xxl-6 d-flex">
+        <section class="card border-0 shadow-sm rounded-4 h-100 w-100 mb-0 overflow-hidden">
+            <div class="card-header bg-white px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div><span class="badge bg-warning text-dark me-2">@type.Code</span><strong class="fs-5">@type.Name</strong></div>
+                <div class="d-flex align-items-center gap-3"><span class="badge bg-dark rounded-pill">@type.RoomCount phòng</span>
+                    <button type="button" class="btn btn-sm btn-dark rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addItemModal" data-room-type="@type.Code" data-room-name="@type.Name">
+                        <i class="bi bi-plus-lg me-1"></i>Thêm vật dụng
+                    </button>
+                </div>
+            </div>
+            @if (!type.Groups.Any())
+            {
+                <div class="p-4 text-muted">Hạng phòng này chưa có vật dụng.</div>
+            }
+            @foreach (var group in type.Groups)
+            {
+                <div class="px-4 pt-3"><h6 class="fw-bold text-uppercase text-secondary mb-2">@group.Category</h6></div>
+                <div class="table-responsive px-4 pb-3">
+                    <table class="table align-middle mb-0 amenity-inventory-table" style="table-layout:fixed;width:100%">
+                        <colgroup><col style="width:40%"><col style="width:25%"><col style="width:17%"><col style="width:18%"></colgroup>
+                        <thead class="table-light"><tr><th>Vật dụng</th><th>Định mức / phòng</th><th>Phân loại</th><th class="text-end">Quản lý</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in group.Items)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.Name</td><td>@item.QuantityText</td>
+                                    <td><span class="badge rounded-pill @(item.IsEssential ? "bg-success" : "bg-secondary")">@(item.IsEssential ? "Thiết yếu" : "Bổ sung")</span></td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary me-1" data-bs-toggle="modal" data-bs-target="#editItemModal"
+                                                data-room-type="@item.RoomTypeCode" data-category="@item.Category" data-name="@item.Name" data-unit="@item.Unit"
+                                                data-quantity="@item.MinQuantity" data-essential="@(item.IsEssential ? "true" : "false")">Sửa</button>
+                                        <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('Xóa vật dụng này khỏi tất cả phòng thuộc hạng @type.Name?')">
+                                            <input type="hidden" name="roomTypeCode" value="@item.RoomTypeCode" /><input type="hidden" name="category" value="@item.Category" /><input type="hidden" name="name" value="@item.Name" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+        </div>
+    }
+    </div>
+
+<div class="modal fade" id="addItemModal" tabindex="-1" aria-labelledby="addItemLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><form method="post" asp-page-handler="Add" class="modal-content rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="addItemLabel">Thêm vật dụng</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+        <div class="modal-body d-grid gap-3">
+            <input type="hidden" name="roomTypeCode" id="addRoomTypeCode" />
+            <div class="text-muted" id="addRoomTypeName"></div>
+            <label>Nhóm vật dụng<input class="form-control mt-1" name="category" required placeholder="VD: Phòng ngủ" /></label>
+            <label>Tên vật dụng<input class="form-control mt-1" name="name" required /></label>
+            <div class="row g-2"><label class="col-7">Định mức / phòng<input class="form-control mt-1" type="number" min="0" name="quantity" value="1" required /></label><label class="col-5">Đơn vị<input class="form-control mt-1" name="unit" value="cái" required /></label></div>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="isEssential" value="true" checked /><span class="form-check-label">Vật dụng thiết yếu</span></label>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Hủy</button><button class="btn btn-warning rounded-pill px-4 fw-bold">Thêm vào phòng</button></div>
+    </form></div>
+</div>
+
+<div class="modal fade" id="editItemModal" tabindex="-1" aria-labelledby="editItemLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><form method="post" asp-page-handler="Edit" class="modal-content rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="editItemLabel">Sửa vật dụng</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+        <div class="modal-body d-grid gap-3">
+            <input type="hidden" name="roomTypeCode" id="editRoomTypeCode" /><input type="hidden" name="oldCategory" id="editOldCategory" /><input type="hidden" name="oldName" id="editOldName" />
+            <label>Nhóm vật dụng<input class="form-control mt-1" id="editCategory" name="category" required /></label>
+            <label>Tên vật dụng<input class="form-control mt-1" id="editName" name="name" required /></label>
+            <div class="row g-2"><label class="col-7">Định mức / phòng<input class="form-control mt-1" id="editQuantity" type="number" min="0" name="quantity" required /></label><label class="col-5">Đơn vị<input class="form-control mt-1" id="editUnit" name="unit" required /></label></div>
+            <label class="form-check"><input class="form-check-input" id="editEssential" type="checkbox" name="isEssential" value="true" /><span class="form-check-label">Vật dụng thiết yếu</span></label>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark rounded-pill px-4">Lưu thay đổi</button></div>
+    </form></div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('addItemModal')?.addEventListener('show.bs.modal', event => {
+        const button = event.relatedTarget;
+        document.getElementById('addRoomTypeCode').value = button.dataset.roomType;
+        document.getElementById('addRoomTypeName').textContent = 'Áp dụng cho hạng phòng: ' + button.dataset.roomName;
+    });
+    document.getElementById('editItemModal')?.addEventListener('show.bs.modal', event => {
+        const button = event.relatedTarget;
+        document.getElementById('editRoomTypeCode').value = button.dataset.roomType;
+        document.getElementById('editOldCategory').value = button.dataset.category;
+        document.getElementById('editOldName').value = button.dataset.name;
+        document.getElementById('editCategory').value = button.dataset.category;
+        document.getElementById('editName').value = button.dataset.name;
+        document.getElementById('editUnit').value = button.dataset.unit;
+        document.getElementById('editQuantity').value = button.dataset.quantity;
+        document.getElementById('editEssential').checked = button.dataset.essential === 'true';
+    });
+</script>
+}

@@ -1,6 +1,5 @@
-using System.Data;
+﻿using System.Data;
 using HotelManagement.Models;
-using HotelManagement.Pages.User;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Data;
@@ -51,7 +50,7 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
             if (checkIn.Date < DateTime.Today || checkOut.Date <= checkIn.Date)
             { error = "Ngày nhận phòng phải từ hôm nay và ngày trả phòng phải sau ngày nhận phòng."; return null; }
 
-            var roomMap = RoomsModel.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
+            var roomMap = HotelRoomCatalog.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
             if (rooms.Count == 0 || rooms.Distinct().Count() != rooms.Count || rooms.Any(id => !roomMap.ContainsKey(id)))
             { error = "Vui lòng chọn ít nhất một phòng hợp lệ."; return null; }
 
@@ -180,3 +179,4 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
         Details = b.Details.Select(d => new BookingDetail { Id = d.Id, BookingId = b.Id, RoomNumber = d.RoomNumber, RoomType = d.RoomType, PricePerNight = d.PricePerNight }).ToList()
     };
 }
+

@@ -1,3 +1,4 @@
+using HotelManagement.Data;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace HotelManagement.Pages.Admin;
@@ -22,7 +23,7 @@ public class IndexModel : PageModel
 
     public void OnGet()
     {
-        var all60Rooms = HotelManagement.Pages.User.RoomsModel.GetIndividualHotelRooms();
+        var all60Rooms = HotelRoomCatalog.GetIndividualHotelRooms();
         TotalRooms = all60Rooms.Count;
         AvailableRooms = all60Rooms.Count(room => room.IsAvailable);
         OccupiedRooms = all60Rooms.Count(room => !room.IsAvailable);

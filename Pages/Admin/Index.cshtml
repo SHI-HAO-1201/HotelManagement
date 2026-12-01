@@ -63,8 +63,8 @@
                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1 mb-1">
                         THỐNG KÊ DOANH THU
                     </span>
-                    <h5 class="fw-bold mb-0">Biểu đồ doanh thu khách sạn (triệu VNĐ)</h5>
-                    <div class="small text-muted">Chuyển đổi nhanh giữa biểu đồ cột, biểu đồ đường, chu kỳ 12 tháng hoặc 7 ngày</div>
+                    <h5 class="fw-bold mb-0">Biểu đồ doanh thu khách sạn (VNĐ)</h5>
+                    <div class="small text-muted">Chưa phát sinh giao dịch · doanh thu hiện tại là 0đ</div>
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
@@ -90,8 +90,9 @@
         </div>
     </div>
 
+    <!-- Nhóm 1: Toàn bộ chức năng Quản lý phòng -->
     <!-- Ban lãnh đạo khách sạn (Ảnh + Thông tin cơ bản) -->
-    <div class="admin-dashboard-section mb-4">
+    <div class="mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
             <h5 class="fw-bold mb-0"><i class="bi bi-person-badge text-warning me-2"></i>Ban lãnh đạo Aurelia Grand</h5>
             <span class="small text-muted">Điều hành chiến lược & vận hành chuẩn 3 sao ven biển</span>
@@ -101,7 +102,11 @@
             <div class="col-md-4">
                 <div class="leader-card h-100 d-flex flex-column">
                     <div class="leader-photo-box leader-photo-1">
-                        <div class="leader-avatar leader-avatar-initials" aria-hidden="true">MQ</div>
+                        <img src="~/images/leaders/ceo.jpg"
+                             alt="Trần Minh Quân"
+                             class="leader-avatar"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <div class="leader-avatar d-none align-items-center justify-content-center fw-bold fs-4 text-warning">MQ</div>
                         <div>
                             <span class="badge bg-warning text-dark fw-bold mb-1">CHỦ TỊCH HĐQT</span>
                             <h6 class="fw-bold text-white mb-0">Trần Minh Quân</h6>
@@ -119,7 +124,11 @@
             <div class="col-md-4">
                 <div class="leader-card h-100 d-flex flex-column">
                     <div class="leader-photo-box leader-photo-2">
-                        <div class="leader-avatar leader-avatar-initials" aria-hidden="true">TH</div>
+                        <img src="~/images/leaders/gm.jpg"
+                             alt="Nguyễn Thu Hà"
+                             class="leader-avatar"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <div class="leader-avatar d-none align-items-center justify-content-center fw-bold fs-4 text-warning">TH</div>
                         <div>
                             <span class="badge bg-warning text-dark fw-bold mb-1">TỔNG GIÁM ĐỐC</span>
                             <h6 class="fw-bold text-white mb-0">Nguyễn Thu Hà</h6>
@@ -137,7 +146,11 @@
             <div class="col-md-4">
                 <div class="leader-card h-100 d-flex flex-column">
                     <div class="leader-photo-box leader-photo-3">
-                        <div class="leader-avatar leader-avatar-initials" aria-hidden="true">HN</div>
+                        <img src="~/images/leaders/ops.jpg"
+                             alt="Lê Hoàng Nam"
+                             class="leader-avatar"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <div class="leader-avatar d-none align-items-center justify-content-center fw-bold fs-4 text-warning">HN</div>
                         <div>
                             <span class="badge bg-warning text-dark fw-bold mb-1">GIÁM ĐỐC VẬN HÀNH</span>
                             <h6 class="fw-bold text-white mb-0">Lê Hoàng Nam</h6>
@@ -155,7 +168,7 @@
     </div>
 
     <!-- Điểm nhấn không gian khách sạn -->
-    <div class="admin-dashboard-section">
+    <div>
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
             <h5 class="fw-bold mb-0"><i class="bi bi-building-check text-warning me-2"></i>Điểm nhấn không gian tòa nhà</h5>
             <span class="small text-muted">Đồng bộ công năng từ Tầng 1 đến Tầng 8</span>
@@ -207,6 +220,81 @@
             </div>
         </div>
     </div>
+
+    <!-- Nhóm 2: Vận hành đặt phòng, lưu trú & doanh thu -->
+    <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-briefcase text-warning me-2"></i>Phân hệ Vận hành & Khách hàng</h5>
+            <span class="small text-muted">5 chức năng nghiệp vụ</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-4">
+                <a asp-page="/Admin/Bookings" class="admin-module-card h-100">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <div class="admin-module-icon"><i class="bi bi-calendar2-check"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-0">Quản lý đặt phòng</h6>
+                            <small class="text-muted">Duyệt & xếp phòng</small>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0">Xác nhận đơn đặt phòng trực tuyến, gán số phòng cụ thể hoặc hỗ trợ nâng hạng phòng.</p>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <a asp-page="/Admin/Stays" class="admin-module-card h-100">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <div class="admin-module-icon"><i class="bi bi-luggage"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-0">Quản lý lưu trú</h6>
+                            <small class="text-muted">Check-in / Check-out</small>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0">Thực hiện thủ tục nhận phòng, trả phòng và ghi nhận dịch vụ phát sinh trong kỳ lưu trú.</p>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+                <a asp-page="/Admin/Guests" class="admin-module-card h-100">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <div class="admin-module-icon"><i class="bi bi-people"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-0">Khách lưu trú</h6>
+                            <small class="text-muted">Hồ sơ khách & người đi cùng</small>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0">Quản lý thông tin CCCD/Hộ chiếu, số điện thoại và danh sách khách lưu trú tại từng phòng.</p>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-xl-6">
+                <a asp-page="/Admin/Invoices" class="admin-module-card h-100">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <div class="admin-module-icon"><i class="bi bi-receipt"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-0">Hóa đơn & Doanh thu</h6>
+                            <small class="text-muted">Thanh toán & đối soát</small>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0">Xuất hóa đơn tiền phòng, dịch vụ đi kèm, theo dõi trạng thái thanh toán và thống kê doanh thu.</p>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-xl-6">
+                <a asp-page="/Admin/Reviews" class="admin-module-card h-100">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <div class="admin-module-icon"><i class="bi bi-chat-square-quote"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-0">Đánh giá khách hàng</h6>
+                            <small class="text-muted">Phản hồi & chất lượng dịch vụ</small>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0">Xem điểm đánh giá sao, duyệt hiển thị nhận xét lên trang chủ và phản hồi ý kiến khách hàng.</p>
+                </a>
+            </div>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
@@ -218,12 +306,12 @@
 
             const datasetsMap = {
                 month: {
-                    label: "Doanh thu theo tháng (triệu VNĐ)",
+                    label: "Doanh thu theo tháng (VNĐ)",
                     labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyLabels)),
                     data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyRevenue))
                 },
                 week: {
-                    label: "Doanh thu 7 ngày gần nhất (triệu VNĐ)",
+                    label: "Doanh thu 7 ngày gần nhất (VNĐ)",
                     labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.WeeklyLabels)),
                     data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.WeeklyRevenue))
                 }
@@ -264,7 +352,7 @@
                             tooltip: {
                                 callbacks: {
                                     label: function (ctx) {
-                                        return " " + ctx.parsed.y + " triệu VNĐ";
+                                        return " " + Number(ctx.parsed.y).toLocaleString("vi-VN") + "đ";
                                     }
                                 }
                             }
@@ -275,7 +363,7 @@
                                 grid: { color: "rgba(15, 23, 42, 0.08)" },
                                 ticks: {
                                     callback: function (val) {
-                                        return val + "tr";
+                                        return Number(val).toLocaleString("vi-VN") + "đ";
                                     }
                                 }
                             },

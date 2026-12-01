@@ -1,12 +1,14 @@
 @page
 @model HotelManagement.Pages.Admin.MaintenancesModel
-
-<main class="container py-4">
+@{
+    ViewData["Title"] = "Bảo trì phòng";
+}
+<main class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
             <div class="text-warning fw-bold small">QUẢN LÝ CƠ SỞ VẬT CHẤT</div>
             <h1 class="h2 fw-bold mb-1">Danh mục thiết bị theo phòng</h1>
-            <p class="text-muted mb-0">Tra cứu số lượng vật dụng làm căn cứ kiểm kê và ghi nhận bảo trì.</p>
+            <p class="text-muted mb-0">Quản trị viên xem danh sách và tình trạng; nhân viên buồng phòng cập nhật thiết bị cần bảo trì.</p>
         </div>
         <a asp-page="/Admin/Index" class="btn btn-outline-secondary">Quay lại quản trị</a>
     </div>
@@ -14,7 +16,7 @@
     <form method="get" class="card card-body shadow-sm mb-4">
         <label for="RoomNumber" class="form-label fw-semibold">Chọn phòng cần kiểm tra</label>
         <div class="d-flex flex-wrap gap-2">
-            <select id="RoomNumber" name="RoomNumber" class="form-select" style="max-width: 360px" onchange="this.form.submit()">
+            <select id="RoomNumber" name="RoomNumber" class="form-select" style="max-width: 420px" onchange="this.form.submit()">
                 <option value="">-- Chọn số phòng --</option>
                 @foreach (var room in Model.Rooms)
                 {
@@ -27,32 +29,71 @@
 
     @if (Model.SelectedRoom is null)
     {
-        <div class="alert alert-info">Chọn một phòng để xem toàn bộ cơ sở vật chất và định mức vật dụng.</div>
+        <div class="alert alert-info">Chọn một phòng để xem danh mục vật dụng và tình trạng bảo trì.</div>
     }
     else
     {
         <section class="card shadow-sm">
-            <div class="card-header bg-white py-3">
-                <h2 class="h5 fw-bold mb-1">Phòng @Model.SelectedRoom.RoomNumber · @Model.SelectedRoom.Name</h2>
-                <div class="small text-muted">Tầng @Model.SelectedRoom.Floor · @Model.SelectedRoom.AreaSqm m² · Sức chứa @Model.SelectedRoom.MaxGuests khách</div>
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">Phòng @Model.SelectedRoom.RoomNumber · @Model.SelectedRoom.Name</h2>
+                    <div class="small text-muted">Tầng @Model.SelectedRoom.Floor · @Model.SelectedRoom.AreaSqm m² · Sức chứa @Model.SelectedRoom.MaxGuests khách</div>
+                </div>
+                <span class="badge @(Model.ItemsNeedingMaintenance > 0 ? "bg-warning text-dark" : "bg-success") rounded-pill px-3 py-2">@Model.ItemsNeedingMaintenance mục cần bảo trì</span>
             </div>
             <div class="card-body">
                 @foreach (var group in Model.SelectedRoom.InventoryItems.GroupBy(item => item.Category))
                 {
                     <h3 class="h6 fw-bold mt-3">@group.Key</h3>
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead class="table-light"><tr><th>Vật dụng / thiết bị</th><th class="text-end">Định mức</th></tr></thead>
+                        <table class="table table-hover align-middle w-100" style="table-layout:fixed">
+                            <colgroup>
+                                @if (Model.CanUpdateMaintenance)
+                                {
+                                    <col style="width:42%" /><col style="width:15%" /><col style="width:20%" /><col style="width:23%" />
+                                }
+                                else
+                                {
+                                    <col style="width:58%" /><col style="width:17%" /><col style="width:25%" />
+                                }
+                            </colgroup>
+                            <thead class="table-light">
+                                <tr><th class="text-start">Vật dụng / thiết bị</th><th class="text-end text-nowrap">Định mức</th><th class="text-center">Cần bảo trì</th>@if (Model.CanUpdateMaintenance){<th class="text-end">Thao tác</th>}</tr>
+                            </thead>
                             <tbody>
                                 @foreach (var item in group)
                                 {
-                                    <tr><td>@item.Name</td><td class="text-end fw-semibold">@item.Quantity @item.Unit</td></tr>
+                                    var needsMaintenance = Model.IsItemUnderMaintenance(item);
+                                    <tr>
+                                        <td>@item.Name</td>
+                                        <td class="text-end text-nowrap fw-semibold">@item.Quantity @item.Unit</td>
+                                        <td class="text-center"><span class="badge @(needsMaintenance ? "bg-warning text-dark" : "bg-success-subtle text-success") rounded-pill">@(needsMaintenance ? "Cần bảo trì" : "Bình thường")</span></td>
+                                        @if (Model.CanUpdateMaintenance)
+                                        {
+                                            <td class="text-end">
+                                                <form method="post" asp-page-handler="SetItemMaintenance" class="d-inline">
+                                                    <input type="hidden" name="roomNumber" value="@Model.SelectedRoom.RoomNumber" />
+                                                    <input type="hidden" name="category" value="@item.Category" />
+                                                    <input type="hidden" name="itemName" value="@item.Name" />
+                                                    <input type="hidden" name="needsMaintenance" value="@(!needsMaintenance)" />
+                                                    <button type="submit" class="btn btn-sm @(needsMaintenance ? "btn-outline-success" : "btn-outline-warning")">@(needsMaintenance ? "Đã xử lý" : "Đánh dấu cần bảo trì")</button>
+                                                </form>
+                                            </td>
+                                        }
+                                    </tr>
                                 }
                             </tbody>
                         </table>
                     </div>
                 }
-                <div class="alert alert-warning small mb-0">Đây là danh mục định mức hiện tại. Trạng thái hư hỏng và nhật ký bảo trì chưa được lưu trong hệ thống.</div>
+                @if (Model.CanUpdateMaintenance)
+                {
+                    <div class="alert alert-info small mb-0">Tài khoản nhân viên buồng phòng có thể đánh dấu thiết bị cần bảo trì và xác nhận sau khi xử lý.</div>
+                }
+                else
+                {
+                    <div class="alert alert-secondary small mb-0">Chế độ xem: chỉ nhân viên buồng phòng được cập nhật tình trạng thiết bị.</div>
+                }
             </div>
         </section>
     }

@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using HotelManagement.Data;
 using HotelManagement.Models;
-using HotelManagement.Pages.User;
+using HotelManagement.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -152,7 +151,7 @@ public class StaysModel(StayServiceStore store) : PageModel
         PendingBookings = store.GetPendingCheckInBookings();
 
         var occupied = store.GetOccupiedRoomNumbers();
-        AvailableRooms = HotelManagement.Pages.User.RoomsModel.GetIndividualHotelRooms()
+        AvailableRooms = HotelRoomCatalog.GetIndividualHotelRooms()
             .Where(r => !occupied.Contains(int.Parse(r.RoomNumber)))
             .OrderBy(r => int.Parse(r.RoomNumber))
             .ToList();

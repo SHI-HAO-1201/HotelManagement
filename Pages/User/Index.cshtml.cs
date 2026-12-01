@@ -1,40 +1,32 @@
-﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+using HotelManagement.Data;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.User;
 
-public class IndexModel : PageModel
+public class IndexModel(HotelDbContext db) : PageModel
 {
     public DateTime CheckIn { get; set; } = DateTime.Today;
     public DateTime CheckOut { get; set; } = DateTime.Today.AddDays(1);
     public List<HomeRoomTypeSummary> RoomTypes { get; private set; } = new();
     public int TotalRoomCount => RoomTypes.Sum(roomType => roomType.RoomCount);
-
-    public void OnGet()
+    public async Task OnGetAsync()
     {
         CheckIn = DateTime.Today;
         CheckOut = DateTime.Today.AddDays(1);
-
-        var categories = RoomsModel.GetHotelRooms();
-        var rooms = RoomsModel.GetIndividualHotelRooms();
+        var activeTypeCodes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).Select(type => type.Code).ToHashSetAsync();
+        var categories = HotelRoomCatalog.GetHotelRooms().Where(type => activeTypeCodes.Contains(type.Code)).ToList();
+        var rooms = HotelRoomCatalog.GetIndividualHotelRooms().Where(room => activeTypeCodes.Contains(room.Code)).ToList();
         RoomTypes = categories.Select(category =>
         {
             var categoryRooms = rooms.Where(room => room.Code == category.Code).ToList();
-
             return new HomeRoomTypeSummary
             {
-                Code = category.Code,
-                Badge = category.Badge,
-                Name = category.Name,
-                FloorRange = category.FloorRange,
-                RoomCount = categoryRooms.Count,
-                MinArea = categoryRooms.Min(room => room.AreaSqm),
-                MaxArea = categoryRooms.Max(room => room.AreaSqm),
-                MaxGuests = categoryRooms.Max(room => room.MaxGuests),
-                StartingPrice = categoryRooms.Min(room => room.PricePerNight),
-                ViewDescription = category.ViewDescription,
-                VisualTheme = category.VisualTheme,
-                IconClass = category.IconClass,
-                Highlights = category.Highlights
+                Code = category.Code, Badge = category.Badge, Name = category.Name, FloorRange = category.FloorRange,
+                RoomCount = categoryRooms.Count, MinArea = categoryRooms.Min(room => room.AreaSqm),
+                MaxArea = categoryRooms.Max(room => room.AreaSqm), MaxGuests = categoryRooms.Max(room => room.MaxGuests),
+                StartingPrice = categoryRooms.Min(room => room.PricePerNight), ViewDescription = category.ViewDescription,
+                VisualTheme = category.VisualTheme, IconClass = category.IconClass, Highlights = category.Highlights
             };
         }).ToList();
     }

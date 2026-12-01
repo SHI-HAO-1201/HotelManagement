@@ -2,10 +2,11 @@ using System.ComponentModel.DataAnnotations;
 using HotelManagement.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.User;
 
-public class BookRoomModel(BookingStore store) : PageModel
+public class BookRoomModel(BookingStore store, HotelDbContext db) : PageModel
 {
     [BindProperty(SupportsGet = true)] public int? RoomNumber { get; set; }
     [BindProperty(SupportsGet = true)] public string? RoomCode { get; set; }
@@ -18,18 +19,18 @@ public class BookRoomModel(BookingStore store) : PageModel
     public int Nights => Math.Max(1, (CheckOut.Date - CheckIn.Date).Days);
     public decimal EstimatedTotal => (SelectedRoom?.PricePerNight ?? 0) * Nights;
 
-    public IActionResult OnGet()
+    public async Task<IActionResult> OnGetAsync()
     {
         if (RoomNumber is null) return RedirectToPage("/User/Rooms");
         NormalizeDates();
-        LoadSelectedRoom();
+        await LoadSelectedRoomAsync();
         return SelectedRoom is null ? NotFound() : Page();
     }
 
-    public IActionResult OnPost()
+    public async Task<IActionResult> OnPostAsync()
     {
         NormalizeDates();
-        LoadSelectedRoom();
+        await LoadSelectedRoomAsync();
         if (SelectedRoom is null) return NotFound();
         if (!ModelState.IsValid) return Page();
 
@@ -53,12 +54,24 @@ public class BookRoomModel(BookingStore store) : PageModel
         if (CheckOut <= CheckIn) CheckOut = CheckIn.AddDays(1);
     }
 
-    private void LoadSelectedRoom()
+    private async Task LoadSelectedRoomAsync()
     {
-        SelectedRoom = RoomsModel.GetIndividualHotelRooms()
+        SelectedRoom = HotelRoomCatalog.GetIndividualHotelRooms()
             .FirstOrDefault(room => int.TryParse(room.RoomNumber, out var number) && number == RoomNumber &&
                 (string.IsNullOrWhiteSpace(RoomCode) || string.Equals(room.Code, RoomCode, StringComparison.OrdinalIgnoreCase)));
         if (SelectedRoom is null) return;
+
+var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems).Include(room => room.RoomType)
+            .FirstOrDefaultAsync(room => room.RoomNumber == SelectedRoom.RoomNumber);
+        if (storedRoom?.RoomType is { IsActive: false })
+        {
+            SelectedRoom = null;
+            return;
+        }
+        if (storedRoom is not null)
+        {
+            SelectedRoom.InventoryItems = storedRoom.InventoryItems.Select(item => new RoomInventoryItem(item.Category, item.Name, item.Quantity, item.Unit, item.IsEssential)).ToList();
+        }
 
         var selectedRoomNumber = int.Parse(SelectedRoom.RoomNumber);
         var isBooked = store.GetUnavailableRoomNumbers(CheckIn, CheckOut).Contains(selectedRoomNumber);
