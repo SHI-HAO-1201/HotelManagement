@@ -150,7 +150,9 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
         {
             entity.HasKey(x => x.Id);
             entity.Property(x => x.PricePerNight).HasColumnType("decimal(18,2)");
-            entity.HasIndex(x => new { x.RoomId, x.EffectiveFrom }).IsUnique();
+            entity.Property(x => x.IncreasePercent).HasPrecision(5, 2);
+            entity.Property(x => x.IsActive).HasDefaultValue(true);
+            entity.HasIndex(x => new { x.RoomId, x.EffectiveFrom });
             entity.HasOne(x => x.Room).WithMany(x => x.Prices)
                 .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Cascade);
         });

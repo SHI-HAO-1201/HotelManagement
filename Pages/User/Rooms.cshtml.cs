@@ -48,6 +48,11 @@ public class RoomsModel(BookingStore bookingStore, HotelDbContext db) : PageMode
 var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut);
         var activeTypeCodes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).Select(type => type.Code).ToHashSetAsync();
         var allRooms = HotelRoomCatalog.GetIndividualHotelRooms().Where(room => activeTypeCodes.Contains(room.Code)).ToList();
+        var seasonalRates = await db.RoomPrices.AsNoTracking().Include(price => price.Room)
+            .Where(price => price.IsSeasonal && price.IsActive && price.EffectiveFrom <= CheckIn.Date
+                && (price.EffectiveTo == null || price.EffectiveTo >= CheckIn.Date))
+            .ToListAsync();
+        RoomPricing.ApplySeasonalRates(allRooms, seasonalRates, CheckIn);
         var storedRooms = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems).ToDictionaryAsync(room => room.RoomNumber);
         foreach (var room in allRooms)
         {

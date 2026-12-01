@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using HotelManagement.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -56,6 +56,12 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
 
             using var db = dbFactory.CreateDbContext();
             using var transaction = db.Database.BeginTransaction(IsolationLevel.Serializable);
+            var seasonalRates = db.RoomPrices.Include(price => price.Room)
+                .Where(price => price.IsSeasonal && price.IsActive && price.EffectiveFrom <= checkIn.Date
+                    && (price.EffectiveTo == null || price.EffectiveTo >= checkIn.Date))
+                .ToList();
+            RoomPricing.ApplySeasonalRates(roomMap.Values, seasonalRates, checkIn);
+
             var conflictingRooms = db.BookingDetails
                 .Where(detail => rooms.Contains(detail.RoomNumber) && db.Bookings.Any(booking =>
                     booking.Id == detail.BookingId && booking.Status != "Cancelled" &&
@@ -179,4 +185,3 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
         Details = b.Details.Select(d => new BookingDetail { Id = d.Id, BookingId = b.Id, RoomNumber = d.RoomNumber, RoomType = d.RoomType, PricePerNight = d.PricePerNight }).ToList()
     };
 }
-

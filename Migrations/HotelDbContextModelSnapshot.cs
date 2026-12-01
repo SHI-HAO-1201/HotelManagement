@@ -518,6 +518,14 @@ namespace HotelManagement.Migrations
                     b.Property<bool>("IsSeasonal")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsActive")
+                        .HasDefaultValue(true)
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("IncreasePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<decimal>("PricePerNight")
                         .HasColumnType("decimal(18,2)");
 
@@ -536,8 +544,7 @@ namespace HotelManagement.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RoomId", "EffectiveFrom")
-                        .IsUnique();
+                    b.HasIndex("RoomId", "EffectiveFrom");
 
                     b.ToTable("GiaPhong");
                 });
