@@ -1,5 +1,5 @@
 using HotelManagement.Models;
-using HotelManagement.Pages.User;
+
 
 namespace HotelManagement.Data;
 
@@ -29,7 +29,7 @@ public class BookingStore
             error = null;
             if (checkIn.Date < DateTime.Today || checkOut.Date <= checkIn.Date)
             { error = "Ngày nhận phòng phải từ hôm nay và ngày trả phòng phải sau ngày nhận phòng."; return null; }
-            var roomMap = RoomsModel.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
+            var roomMap = HotelRoomCatalog.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
             if (rooms.Count == 0 || rooms.Distinct().Count() != rooms.Count || rooms.Any(id => !roomMap.ContainsKey(id)))
             { error = "Vui lòng chọn ít nhất một phòng hợp lệ."; return null; }
             var conflict = _bookings.Where(b => b.Status != "Cancelled" && b.CheckIn.Date < checkOut.Date && checkIn.Date < b.CheckOut.Date)

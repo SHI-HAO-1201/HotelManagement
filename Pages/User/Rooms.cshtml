@@ -265,7 +265,19 @@
                             <div class="col-sm-6"><div class="border rounded p-3 h-100">Máy giặt: <strong>@(room.HasWashingMachine ? "Có" : "Không")</strong></div></div>
                             <div class="col-sm-6"><div class="border rounded p-3 h-100">Máy hút mùi: <strong>@(room.HasRangeHood ? "Có" : "Không")</strong></div></div>
                         </div>
-                    </template>
+                                            <div class="mt-4">
+                            <h6 class="fw-bold">Vật dụng trong phòng</h6>
+                            @foreach (var group in room.InventoryItems.GroupBy(item => item.Category))
+                            {
+                                <div class="mb-3"><div class="small fw-bold text-warning mb-1">@group.Key</div><div class="row g-2">
+                                    @foreach (var item in group)
+                                    {
+                                        <div class="col-sm-6"><div class="d-flex justify-content-between gap-2 border rounded p-2 h-100"><span>@item.Name @if (item.IsEssential) { <small class="text-success">• Thiết yếu</small> }</span><strong class="text-nowrap">@item.Quantity @item.Unit</strong></div></div>
+                                    }
+                                </div></div>
+                            }
+                        </div>
+</template>
                 </div>
             }
         </div>

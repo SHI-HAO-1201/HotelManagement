@@ -1,4 +1,4 @@
-:root {
+﻿:root {
     --admin-navy: #090e1a;
     --admin-navy-soft: #11192e;
     --admin-gold: #eab308;
@@ -91,10 +91,6 @@ body {
 }
 
 .admin-brand {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    background: #090e1a;
     padding: 1.25rem 1.35rem;
     border-bottom: 1px solid rgba(212, 175, 55, 0.25);
 }
@@ -187,105 +183,65 @@ body {
     background: var(--admin-gold);
     color: #090e1a;
 }
-/* Dashboard sections, leadership profiles and building highlights */
-.admin-dashboard-section {
-    margin-bottom: 1.75rem;
-    padding: 1.5rem;
-    background: #ffffff;
-    border: 1px solid var(--admin-border);
-    border-radius: 1.2rem;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.055);
-}
-
+/* ================= BAN LÃNH ĐẠO & KHÔNG GIAN ĐẶC TRƯNG ================= */
 .leader-card {
-    overflow: hidden;
     background: #ffffff;
-    border: 1px solid var(--admin-border);
-    border-radius: 1rem;
-    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    border: 1.5px solid var(--admin-border);
+    border-radius: 1.1rem;
+    overflow: hidden;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+    transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
 }
 
 .leader-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-6px);
     border-color: var(--admin-gold-line);
-    box-shadow: 0 15px 30px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 16px 32px rgba(9, 14, 26, 0.12);
 }
 
 .leader-photo-box {
-    min-height: 150px;
+    height: 150px;
+    padding: 1.15rem 1.25rem;
+    color: #ffffff;
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 1.25rem;
-    color: #ffffff;
-    background: linear-gradient(130deg, #101a32, #203b69);
+    border-bottom: 2px solid var(--admin-gold-line);
 }
 
-.leader-photo-2 { background: linear-gradient(130deg, #17364a, #25637a); }
-.leader-photo-3 { background: linear-gradient(130deg, #34234b, #63417a); }
+.leader-photo-1 {
+    background: linear-gradient(125deg, #090e1a 0%, #1e3a8a 100%);
+}
 
-.leader-avatar-initials {
-    width: 76px;
-    height: 76px;
-    flex: 0 0 76px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 3px solid rgba(255, 255, 255, 0.9);
+.leader-photo-2 {
+    background: linear-gradient(125deg, #18181b 0%, #92400e 100%);
+}
+
+.leader-photo-3 {
+    background: linear-gradient(125deg, #0f172a 0%, #0f766e 100%);
+}
+
+.leader-avatar {
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
-    color: #ffdf59;
+    object-fit: cover;
+    border: 2.5px solid var(--admin-gold-bright);
     background: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.2);
-    font-size: 1.25rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
+    flex-shrink: 0;
 }
-
-.leader-photo-box h6 { font-size: 1.05rem; }
-.leader-card > .p-3 { line-height: 1.65; }
 
 .space-highlight-card {
-    padding: 1.15rem;
-    background: #fff;
-    border: 1px solid var(--admin-border);
-    border-radius: 0.95rem;
-    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.045);
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    background: #ffffff;
+    border: 1.5px solid var(--admin-border);
+    border-top: 3.5px solid var(--admin-gold-line);
+    border-radius: 1rem;
+    padding: 1.2rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    transition: transform 0.25s ease, border-color 0.25s ease;
 }
 
 .space-highlight-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
     border-color: var(--admin-gold-line);
-}
-
-@media (max-width: 575.98px) {
-    .admin-dashboard-section { padding: 1rem; }
-    .leader-photo-box { gap: 0.75rem; padding: 1rem; }
-    .leader-avatar-initials { width: 62px; height: 62px; flex-basis: 62px; }
-}
-.admin-nav-link {
-    min-height: 42px;
-    background: rgba(255, 255, 255, 0.035);
-    border-color: rgba(255, 255, 255, 0.075);
-    cursor: pointer;
-}
-
-.admin-nav-link:hover {
-    background: rgba(234, 179, 8, 0.14);
-    border-color: rgba(212, 175, 55, 0.55);
-}
-
-.admin-page-heading {
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--admin-border);
-}
-
-.admin-page-kicker {
-    display: inline-block;
-    margin-bottom: 0.35rem;
-    color: #a16207;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
 }

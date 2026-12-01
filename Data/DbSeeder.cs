@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using HotelManagement.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -258,5 +259,135 @@ public static class DbSeeder
             db.Accounts.Add(account);
         }
         await db.SaveChangesAsync();
+        await SeedRoomCatalogAsync(db);
     }
+
+    private static async Task SeedRoomCatalogAsync(HotelDbContext db)
+    {
+        var categories = HotelRoomCatalog.GetHotelRooms();
+        var roomTypes = await db.RoomTypes.ToDictionaryAsync(type => type.Code, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var category in categories)
+        {
+            if (!roomTypes.TryGetValue(category.Code, out var roomType))
+            {
+                roomType = new RoomType
+                {
+                    Code = category.Code,
+                    Badge = category.Badge,
+                    Name = category.Name,
+                    VietnameseTitle = category.VietnameseTitle,
+                    FloorRange = category.FloorRange,
+                    DisplayOrder = category.DisplayOrder,
+                    DefaultAreaSqm = category.AreaSqm,
+                    MaxGuests = category.MaxGuests,
+                    CapacityText = category.CapacityText,
+                    BedConfig = category.BedConfig,
+                    ViewDescription = category.ViewDescription,
+                    BasePricePerNight = category.PricePerNight,
+                    PriceRangeText = category.PriceRangeText,
+                    HighlightsText = string.Join(Environment.NewLine, category.Highlights),
+                    TotalRooms = category.TotalRooms
+                };
+                db.RoomTypes.Add(roomType);
+                roomTypes[category.Code] = roomType;
+            }
+            else if (HasLegacyBedSize(roomType.BedConfig))
+            {
+                roomType.BedConfig = category.BedConfig;
+            }
+        }
+        await db.SaveChangesAsync();
+
+        var existingRooms = await db.Rooms
+            .Include(room => room.Prices)
+            .Include(room => room.InventoryItems)
+            .ToDictionaryAsync(room => room.RoomNumber, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var roomData in HotelRoomCatalog.GetIndividualHotelRooms())
+        {
+            if (!roomTypes.TryGetValue(roomData.Code, out var roomType))
+                continue;
+
+            var isNewRoom = !existingRooms.TryGetValue(roomData.RoomNumber, out var room);
+            if (isNewRoom)
+            {
+                room = new Room
+                {
+                    RoomNumber = roomData.RoomNumber,
+                    Floor = roomData.Floor,
+                    RoomTypeId = roomType.Id,
+                    IsFamilyRoom = roomData.IsFamilyRoom,
+                    AreaSqm = roomData.AreaSqm,
+                    CapacityText = roomData.CapacityText,
+                    MaxGuests = roomData.MaxGuests,
+                    BedroomCount = roomData.BedroomCount,
+                    BedCount = roomData.BedCount,
+                    BathroomCount = roomData.BathroomCount,
+                    HasKitchen = roomData.HasKitchen,
+                    HasTV = roomData.HasTV,
+                    HasWashingMachine = roomData.HasWashingMachine,
+                    HasRangeHood = roomData.HasRangeHood,
+                    BedConfig = roomData.BedConfig,
+                    ViewDescription = roomData.ViewDescription,
+                    VisualTheme = roomData.VisualTheme,
+                    IconClass = roomData.IconClass,
+                    IsActive = true,
+                    Prices = new List<RoomPrice>
+                    {
+                        new()
+                        {
+                            PricePerNight = roomData.PricePerNight,
+                            PriceRangeText = roomData.PriceRangeText,
+                            EffectiveFrom = new DateTime(2026, 1, 1)
+                        }
+                    }
+                };
+                db.Rooms.Add(room);
+                existingRooms[roomData.RoomNumber] = room;
+            }
+            else if (room is not null && HasLegacyBedSize(room.BedConfig))
+            {
+                room.BedConfig = roomData.BedConfig;
+                room.BedCount = roomData.BedCount;
+            }
+
+            var targetRoom = room!;
+            foreach (var itemData in roomData.InventoryItems)
+            {
+                var item = targetRoom.InventoryItems.FirstOrDefault(existing =>
+                    existing.Category == itemData.Category && existing.Name == itemData.Name);
+
+                if (item is null && itemData.Name is "Giường phụ 1m4" or "Sofa giường 1m6")
+                {
+                    item = targetRoom.InventoryItems.FirstOrDefault(existing =>
+                        existing.Category == itemData.Category && existing.Name == "Sofa giường / giường phụ");
+                    if (item is not null)
+                        item.Name = itemData.Name;
+                }
+
+                if (item is null && isNewRoom)
+                {
+                    targetRoom.InventoryItems.Add(new RoomInventoryAsset
+                    {
+                        Category = itemData.Category,
+                        Name = itemData.Name,
+                        Quantity = itemData.Quantity,
+                        Unit = itemData.Unit,
+                        IsEssential = itemData.IsEssential
+                    });
+                }
+
+
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private static bool HasLegacyBedSize(string? bedConfig) =>
+        !string.IsNullOrWhiteSpace(bedConfig) && Regex.IsMatch(
+            bedConfig,
+            @"giường\s+(?:(?:đơn|đôi|king)(?:\s+cỡ\s+lớn)?\s+(?:1m[124]|2m)|king\s+cỡ\s+lớn\s*\(2m\))|sofa\s+giường\s+1m4",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 }

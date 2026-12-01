@@ -1,4 +1,12 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.RoomPricesModel
-
-<h1>RoomPrices</h1>
+@{
+    ViewData["Title"] = "Bảng giá phòng";
+}
+<div class="admin-page-heading mb-4"><span class="admin-page-kicker">QUẢN LÝ PHÒNG</span><h1 class="h3 fw-bold mb-1">Bảng giá phòng</h1><p class="text-muted mb-0">Giá tham khảo theo từng phòng, phản ánh hạng phòng, diện tích và tầng.</p></div>
+<div class="row g-3 mb-4"><div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Số mức giá đang hiển thị</div><div class="fs-3 fw-bold">@Model.Rooms.Count</div></div></div><div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Giá thấp nhất</div><div class="fs-3 fw-bold text-success">@Model.LowestPrice.ToString("N0")đ</div></div></div><div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Giá cao nhất</div><div class="fs-3 fw-bold text-warning">@Model.HighestPrice.ToString("N0")đ</div></div></div></div>
+<div class="admin-module-card p-3 p-lg-4 mb-3"><form method="get" class="row g-3 align-items-end"><div class="col-md-5"><label asp-for="Type" class="form-label">Lọc theo hạng phòng</label><select asp-for="Type" class="form-select"><option value="">Tất cả hạng phòng</option>@foreach(var type in Model.Types){<option value="@type">@type</option>}</select></div><div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i>Lọc giá</button></div></form></div>
+<div class="admin-module-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Phòng</th><th>Tầng</th><th>Hạng phòng</th><th>Sức chứa</th><th>Diện tích</th><th>Giá/đêm</th><th>Khung tham khảo</th></tr></thead><tbody>
+@if(Model.Rooms.Count == 0){<tr><td colspan="7" class="text-center text-muted py-4">Không có mức giá phù hợp.</td></tr>}
+@foreach(var room in Model.Rooms){<tr><td class="fw-semibold">@room.RoomNumber</td><td>Tầng @room.Floor</td><td>@room.Name <span class="badge text-bg-warning">@room.Badge</span></td><td>@room.CapacityText</td><td>@room.AreaSqm m²</td><td class="fw-bold text-warning">@room.PricePerNight.ToString("N0")đ</td><td>@room.PriceRangeText / đêm</td></tr>}
+</tbody></table></div></div>

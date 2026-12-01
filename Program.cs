@@ -19,6 +19,7 @@ builder.Services.AddRazorPages(options =>
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<StayServiceStore>();
+builder.Services.AddSingleton<RoomMaintenanceStore>();
 builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddDbContext<HotelDbContext>(options =>

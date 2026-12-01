@@ -101,7 +101,7 @@
                                     <tbody>
                                         @foreach (var item in group)
                                         {
-                                            <tr><td>@item.Name</td><td class="text-end fw-semibold">@item.Quantity @item.Unit</td></tr>
+                                            <tr><td>@item.Name @if (item.IsEssential) { <span class="badge text-bg-success ms-1">Thiết yếu</span> } else { <span class="badge text-bg-info ms-1">Bổ sung</span> }</td><td class="text-end fw-semibold">@item.Quantity @item.Unit</td></tr>
                                         }
                                     </tbody>
                                 </table>

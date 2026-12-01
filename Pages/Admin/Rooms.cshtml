@@ -1,4 +1,75 @@
 ﻿@page
 @model HotelManagement.Pages.Admin.RoomsModel
+@{
+    ViewData["Title"] = "Danh sách phòng";
+}
+<div class="container-fluid px-0">
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge bg-warning text-dark fw-bold mb-2">QUẢN LÝ PHÒNG • DANH SÁCH 60 PHÒNG</span>
+                <h2 class="fw-bold mb-1">Danh sách phòng lưu trú (Tầng 3 – Tầng 7)</h2>
+                <p class="text-white-50 small mb-0">Hiển thị @Model.Rooms.Count / @Model.TotalRooms phòng (12 phòng/tầng, mã phòng từ 301 đến 712).</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="badge bg-success rounded-pill px-3 py-2">Còn trống: @Model.AvailableCount</span>
+                <span class="badge bg-danger rounded-pill px-3 py-2">Đang sử dụng: @Model.OccupiedCount</span>
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-2">Đang bảo trì: @Model.MaintenanceCount</span>
+            </div>
+        </div>
+    </div>
 
-<h1>Rooms</h1>
+    <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Tầng lưu trú</label>
+                    <select name="Floor" class="form-select">
+                        <option value="0" selected="@(Model.Floor == 0)">Tất cả tầng (Tầng 3 – 7)</option>
+                        @for (int f = 3; f <= 7; f++) { <option value="@f" selected="@(Model.Floor == f)">Tầng @f (12 phòng)</option> }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Hạng phòng</label>
+                    <select name="Category" class="form-select">
+                        <option value="ALL" selected="@(string.IsNullOrEmpty(Model.Category) || Model.Category == "ALL")">Tất cả 5 hạng phòng</option>
+                        <option value="STANDARD" selected="@(Model.Category == "STANDARD")">Standard City View</option>
+                        <option value="SUPERIOR" selected="@(Model.Category == "SUPERIOR")">Superior City View</option>
+                        <option value="DELUXE" selected="@(Model.Category == "DELUXE")">Deluxe Partial Ocean View</option>
+                        <option value="PREMIER" selected="@(Model.Category == "PREMIER")">Premier Ocean Front</option>
+                        <option value="SUITE" selected="@(Model.Category == "SUITE")">Ocean Front Family / VIP Suite</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <div class="room-filter-actions">
+                        <button type="submit" class="btn room-filter-submit"><i class="bi bi-funnel me-2"></i>Lọc danh sách</button>
+                        <a asp-page="/Admin/Rooms" class="btn room-filter-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden" style="border: 1.5px solid #d8d1c5 !important;">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light"><tr><th class="ps-4">Số phòng</th><th>Tầng</th><th>Hạng phòng</th><th>Diện tích & Sức chứa</th><th>Giá / đêm</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Rooms)
+                {
+                    var underMaintenance = Model.IsUnderMaintenance(r);
+                    <tr>
+                        <td class="ps-4 fw-bold text-dark">@r.RoomNumber</td>
+                        <td>Tầng @r.Floor</td>
+                        <td><div class="fw-semibold">@r.Name</div><div class="text-muted">@r.ViewDescription</div></td>
+                        <td>@r.AreaSqm m² • @r.CapacityText</td>
+                        <td class="fw-bold text-warning">@r.PricePerNight.ToString("N0")đ</td>
+                        <td><span class="badge @Model.GetStatusClass(r) rounded-pill">@Model.GetStatusLabel(r)</span></td>
+                    </tr>
+                }
+                @if (Model.Rooms.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">Không có phòng phù hợp bộ lọc.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

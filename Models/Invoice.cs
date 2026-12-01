@@ -1,4 +1,4 @@
-﻿namespace HotelManagement.Models;
+namespace HotelManagement.Models;
 
 public class Invoice
 {

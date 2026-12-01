@@ -1,5 +1,5 @@
 using HotelManagement.Models;
-using HotelManagement.Pages.User;
+
 
 namespace HotelManagement.Data;
 
@@ -47,13 +47,13 @@ public class StayServiceStore
             new ServiceItem { Id = _nextServiceId++, CategoryId = spa.Id, Name = "Xông hơi thảo dược & Jacuzzi", UnitPrice = 300000m, Unit = "Lượt", Description = "Không gian xông hơi riêng tư chuẩn resort.", IsActive = true },
             new ServiceItem { Id = _nextServiceId++, CategoryId = laundry.Id, Name = "Giặt ủi thường", UnitPrice = 80000m, Unit = "Kg", Description = "Trả đồ trong vòng 12 giờ.", IsActive = true },
             new ServiceItem { Id = _nextServiceId++, CategoryId = laundry.Id, Name = "Giặt hấp cao cấp (Vest / Đầm)", UnitPrice = 150000m, Unit = "Bộ", Description = "Chăm sóc trang phục cao cấp không nhăn.", IsActive = true },
-            new ServiceItem { Id = _nextServiceId++, CategoryId = laundry.Id, Name = "Giường phụ (Extra Bed)", UnitPrice = 350000m, Unit = "Đêm", Description = "Bổ sung giường đơn kèm đầy đủ chăn ga.", IsActive = true },
+            new ServiceItem { Id = _nextServiceId++, CategoryId = laundry.Id, Name = "Giường phụ 1m4 (Extra Bed)", UnitPrice = 350000m, Unit = "Đêm", Description = "Bổ sung giường phụ rộng 1m4 kèm đầy đủ chăn ga.", IsActive = true },
             new ServiceItem { Id = _nextServiceId++, CategoryId = transport.Id, Name = "Xe riêng đưa đón sân bay", UnitPrice = 450000m, Unit = "Chuyến", Description = "Xe 4-7 chỗ đón tiễn đúng giờ.", IsActive = true },
             new ServiceItem { Id = _nextServiceId++, CategoryId = transport.Id, Name = "Thuê xe máy tham quan", UnitPrice = 180000m, Unit = "Ngày", Description = "Kèm 2 mũ bảo hiểm và áo mưa.", IsActive = true }
         ]);
 
         // Seed 2 realistic stays mapped to valid rooms from RoomsModel
-        var allRooms = RoomsModel.GetIndividualHotelRooms();
+        var allRooms = HotelRoomCatalog.GetIndividualHotelRooms();
         var room1 = allRooms.FirstOrDefault(r => r.RoomNumber == "301") ?? allRooms[0];
         var room2 = allRooms.FirstOrDefault(r => r.RoomNumber == "501") ?? allRooms[Math.Min(1, allRooms.Count - 1)];
 
@@ -585,7 +585,7 @@ public class StayServiceStore
             return null;
         }
 
-        var roomMap = RoomsModel.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
+        var roomMap = HotelRoomCatalog.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
         if (!roomMap.TryGetValue(roomNumber, out var room))
         {
             error = "Số phòng không tồn tại trong hệ thống 60 phòng.";
