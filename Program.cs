@@ -21,7 +21,7 @@ builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<StayServiceStore>();
 builder.Services.AddScoped<AuthService>();
 
-builder.Services.AddDbContext<HotelDbContext>(options =>
+builder.Services.AddDbContextFactory<HotelDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

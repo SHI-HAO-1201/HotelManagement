@@ -60,9 +60,8 @@ public class BookRoomModel(BookingStore store) : PageModel
                 (string.IsNullOrWhiteSpace(RoomCode) || string.Equals(room.Code, RoomCode, StringComparison.OrdinalIgnoreCase)));
         if (SelectedRoom is null) return;
 
-        var isBooked = store.Bookings.Any(booking => booking.Status != "Cancelled" &&
-            booking.CheckIn.Date < CheckOut.Date && CheckIn.Date < booking.CheckOut.Date &&
-            booking.Details.Any(detail => detail.RoomNumber == RoomNumber));
+        var selectedRoomNumber = int.Parse(SelectedRoom.RoomNumber);
+        var isBooked = store.GetUnavailableRoomNumbers(CheckIn, CheckOut).Contains(selectedRoomNumber);
         SelectedRoom.IsAvailable = !isBooked;
         if (Guests <= 0) Guests = SelectedRoom.MaxGuests;
     }

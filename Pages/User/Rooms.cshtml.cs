@@ -44,11 +44,7 @@ public class RoomsModel(BookingStore bookingStore) : PageModel
             SortBy = null;
         }
 
-        var bookedRoomNumbers = bookingStore.Bookings
-            .Where(b => b.Status != "Cancelled" && b.CheckIn.Date < CheckOut.Date && CheckIn.Date < b.CheckOut.Date)
-            .SelectMany(b => b.Details)
-            .Select(d => d.RoomNumber)
-            .ToHashSet();
+        var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut);
         var allRooms = GetIndividualHotelRooms();
         foreach (var room in allRooms)
         {

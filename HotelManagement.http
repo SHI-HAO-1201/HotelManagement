@@ -4,3 +4,66 @@ GET {{HotelManagement_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Create a booking (requires the SQL Server database to be available)
+POST {{HotelManagement_HostAddress}}/api/bookings
+Content-Type: application/json
+
+{
+  "fullName": "Nguyen Minh Anh",
+  "phone": "0909000001",
+  "email": "minhanh@example.com",
+  "checkIn": "2026-12-10",
+  "checkOut": "2026-12-12",
+  "roomNumbers": [301],
+  "note": "API test"
+}
+
+### Login as administrator for management API endpoints below
+POST {{HotelManagement_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@123",
+  "rememberMe": false
+}
+
+### List bookings
+GET {{HotelManagement_HostAddress}}/api/bookings
+Accept: application/json
+
+### Get one booking (replace 1 with the returned booking ID)
+GET {{HotelManagement_HostAddress}}/api/bookings/1
+Accept: application/json
+
+### List customers
+GET {{HotelManagement_HostAddress}}/api/customers
+Accept: application/json
+
+### Create a customer
+POST {{HotelManagement_HostAddress}}/api/customers
+Content-Type: application/json
+
+{
+  "fullName": "Nguyen Minh Anh",
+  "phone": "0909000002",
+  "email": "minhanh2@example.com",
+  "identityNumber": "079000000001"
+}
+
+### List current stays
+GET {{HotelManagement_HostAddress}}/api/stays
+Accept: application/json
+
+### List available service categories
+GET {{HotelManagement_HostAddress}}/api/services/categories
+Accept: application/json
+
+### List active services
+GET {{HotelManagement_HostAddress}}/api/services?activeOnly=true
+Accept: application/json
+
+### List recorded service usage
+GET {{HotelManagement_HostAddress}}/api/services/usages
+Accept: application/json
