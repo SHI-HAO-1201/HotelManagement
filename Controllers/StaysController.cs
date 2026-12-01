@@ -1,12 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using HotelManagement.Data;
 using HotelManagement.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HotelManagement.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = PermissionConstants.StayManage)]
 public class StaysController(StayServiceStore store) : ControllerBase
 {
     [HttpGet]

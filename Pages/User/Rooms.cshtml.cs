@@ -45,11 +45,7 @@ public class RoomsModel(BookingStore bookingStore, HotelDbContext db) : PageMode
             SortBy = null;
         }
 
-        var bookedRoomNumbers = bookingStore.Bookings
-            .Where(b => b.Status != "Cancelled" && b.CheckIn.Date < CheckOut.Date && CheckIn.Date < b.CheckOut.Date)
-            .SelectMany(b => b.Details)
-            .Select(d => d.RoomNumber)
-            .ToHashSet();
+var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut);
         var activeTypeCodes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).Select(type => type.Code).ToHashSetAsync();
         var allRooms = HotelRoomCatalog.GetIndividualHotelRooms().Where(room => activeTypeCodes.Contains(room.Code)).ToList();
         var storedRooms = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems).ToDictionaryAsync(room => room.RoomNumber);

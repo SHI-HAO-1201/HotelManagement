@@ -1,23 +1,33 @@
 using System.ComponentModel.DataAnnotations;
 using HotelManagement.Data;
 using HotelManagement.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HotelManagement.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = PermissionConstants.BookingManage)]
 public class BookingsController(BookingStore store) : ControllerBase
 {
     [HttpGet]
     public ActionResult<IEnumerable<Booking>> Get() => Ok(store.Bookings.OrderByDescending(b => b.CreatedAt));
 
+    [HttpGet("{id:int}")]
+    public ActionResult<Booking> GetById(int id)
+    {
+        var booking = store.GetBooking(id);
+        return booking == null ? NotFound() : Ok(booking);
+    }
+
     [HttpPost]
+    [AllowAnonymous]
     public IActionResult Create([FromBody] BookingRequest request)
     {
         var booking = store.CreateBooking(request.FullName, request.Phone, request.Email, request.CheckIn,
             request.CheckOut, request.RoomNumbers, request.Note, out var error);
-        return booking == null ? Conflict(new { message = error }) : CreatedAtAction(nameof(Get), new { id = booking.Id }, booking);
+        return booking == null ? Conflict(new { message = error }) : CreatedAtAction(nameof(GetById), new { id = booking.Id }, booking);
     }
 
     [HttpPatch("{id:int}/status")]

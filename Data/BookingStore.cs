@@ -1,24 +1,44 @@
+﻿using System.Data;
 using HotelManagement.Models;
-
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Data;
 
-/// <summary>Process-local store used until a database provider and connection are configured.</summary>
-public class BookingStore
+/// <summary>Database-backed booking and customer access shared by pages and API controllers.</summary>
+public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
 {
     private readonly object _sync = new();
-    private readonly List<Customer> _customers = new();
-    private readonly List<Booking> _bookings = new();
-    private int _nextCustomerId = 1;
-    private int _nextBookingId = 1;
 
-    public List<Customer> Customers { get { lock (_sync) return _customers.ToList(); } }
-    public List<Booking> Bookings { get { lock (_sync) return _bookings.Select(Clone).ToList(); } }
+    public List<Customer> Customers
+    {
+        get
+        {
+            using var db = dbFactory.CreateDbContext();
+            return db.Customers.AsNoTracking().OrderBy(c => c.FullName).ToList();
+        }
+    }
+
+    public List<Booking> Bookings
+    {
+        get
+        {
+            using var db = dbFactory.CreateDbContext();
+            return db.Bookings.AsNoTracking().Include(b => b.Customer).Include(b => b.Details)
+                .OrderByDescending(b => b.CreatedAt).ToList().Select(Clone).ToList();
+        }
+    }
 
     public Customer? FindCustomer(string phone, string? email)
     {
-        lock (_sync) return _customers.FirstOrDefault(c => c.Phone == phone ||
-            (!string.IsNullOrWhiteSpace(email) && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)));
+        using var db = dbFactory.CreateDbContext();
+        return db.Customers.AsNoTracking().FirstOrDefault(c => c.Phone == phone ||
+            (!string.IsNullOrWhiteSpace(email) && c.Email == email));
+    }
+
+    public Customer? GetCustomer(int id)
+    {
+        using var db = dbFactory.CreateDbContext();
+        return db.Customers.AsNoTracking().FirstOrDefault(c => c.Id == id);
     }
 
     public Booking? CreateBooking(string name, string phone, string? email, DateTime checkIn,
@@ -29,72 +49,126 @@ public class BookingStore
             error = null;
             if (checkIn.Date < DateTime.Today || checkOut.Date <= checkIn.Date)
             { error = "Ngày nhận phòng phải từ hôm nay và ngày trả phòng phải sau ngày nhận phòng."; return null; }
+
             var roomMap = HotelRoomCatalog.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
             if (rooms.Count == 0 || rooms.Distinct().Count() != rooms.Count || rooms.Any(id => !roomMap.ContainsKey(id)))
             { error = "Vui lòng chọn ít nhất một phòng hợp lệ."; return null; }
-            var conflict = _bookings.Where(b => b.Status != "Cancelled" && b.CheckIn.Date < checkOut.Date && checkIn.Date < b.CheckOut.Date)
-                .SelectMany(b => b.Details).Select(d => d.RoomNumber).ToHashSet();
-            if (rooms.Any(conflict.Contains))
+
+            using var db = dbFactory.CreateDbContext();
+            using var transaction = db.Database.BeginTransaction(IsolationLevel.Serializable);
+            var conflictingRooms = db.BookingDetails
+                .Where(detail => rooms.Contains(detail.RoomNumber) && db.Bookings.Any(booking =>
+                    booking.Id == detail.BookingId && booking.Status != "Cancelled" &&
+                    booking.CheckIn < checkOut.Date && checkIn.Date < booking.CheckOut))
+                .Select(detail => detail.RoomNumber).Distinct().ToHashSet();
+            conflictingRooms.UnionWith(db.Stays
+                .Where(stay => stay.Status == "CheckedIn" && rooms.Contains(stay.RoomNumber) &&
+                    stay.ActualCheckIn < checkOut.Date && checkIn.Date < stay.ExpectedCheckOut)
+                .Select(stay => stay.RoomNumber).ToHashSet());
+            if (rooms.Any(conflictingRooms.Contains))
             { error = "Một hoặc nhiều phòng vừa được đặt trong khoảng ngày này. Vui lòng chọn phòng khác."; return null; }
 
-            var customer = _customers.FirstOrDefault(c => c.Phone == phone ||
-                (!string.IsNullOrWhiteSpace(email) && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase)));
+            var customer = db.Customers.FirstOrDefault(c => c.Phone == phone.Trim() ||
+                (!string.IsNullOrWhiteSpace(email) && c.Email == email.Trim()));
             if (customer == null)
             {
-                customer = new Customer { Id = _nextCustomerId++, FullName = name.Trim(), Phone = phone.Trim(), Email = email?.Trim(), CreatedAt = DateTime.UtcNow };
-                _customers.Add(customer);
+                customer = new Customer
+                {
+                    FullName = name.Trim(), Phone = phone.Trim(), Email = email?.Trim(), CreatedAt = DateTime.UtcNow
+                };
+                db.Customers.Add(customer);
             }
-            else { customer.FullName = name.Trim(); customer.Phone = phone.Trim(); customer.Email = email?.Trim(); }
+            else
+            {
+                customer.FullName = name.Trim();
+                customer.Phone = phone.Trim();
+                customer.Email = email?.Trim();
+            }
 
             var booking = new Booking
             {
-                Id = _nextBookingId++, BookingCode = $"AG{DateTime.UtcNow:yyMMdd}{_nextBookingId - 1:0000}",
-                CustomerId = customer.Id, Customer = customer, CheckIn = checkIn.Date, CheckOut = checkOut.Date,
-                CreatedAt = DateTime.UtcNow, Note = note?.Trim(), Status = "Pending",
-                Details = rooms.Select(id => new BookingDetail { RoomNumber = id, RoomType = roomMap[id].Code, PricePerNight = roomMap[id].PricePerNight }).ToList()
+                BookingCode = $"AG{DateTime.UtcNow:yyMMdd}{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
+                Customer = customer,
+                CheckIn = checkIn.Date,
+                CheckOut = checkOut.Date,
+                CreatedAt = DateTime.UtcNow,
+                Note = note?.Trim(),
+                Status = "Pending",
+                Details = rooms.Select(id => new BookingDetail
+                {
+                    RoomNumber = id,
+                    RoomType = roomMap[id].Code,
+                    PricePerNight = roomMap[id].PricePerNight
+                }).ToList()
             };
-            _bookings.Add(booking);
+            db.Bookings.Add(booking);
+            db.SaveChanges();
+            transaction.Commit();
             return Clone(booking);
         }
     }
 
+    public Booking? GetBooking(int id)
+    {
+        using var db = dbFactory.CreateDbContext();
+        var booking = db.Bookings.AsNoTracking().Include(b => b.Customer).Include(b => b.Details)
+            .FirstOrDefault(b => b.Id == id);
+        return booking == null ? null : Clone(booking);
+    }
+
+    public HashSet<int> GetUnavailableRoomNumbers(DateTime checkIn, DateTime checkOut)
+    {
+        using var db = dbFactory.CreateDbContext();
+        var unavailable = db.BookingDetails
+            .Where(detail => db.Bookings.Any(booking => booking.Id == detail.BookingId &&
+                booking.Status != "Cancelled" && booking.CheckIn < checkOut.Date && checkIn.Date < booking.CheckOut))
+            .Select(detail => detail.RoomNumber).ToHashSet();
+        unavailable.UnionWith(db.Stays
+            .Where(stay => stay.Status == "CheckedIn" && stay.ActualCheckIn < checkOut.Date && checkIn.Date < stay.ExpectedCheckOut)
+            .Select(stay => stay.RoomNumber).ToHashSet());
+        return unavailable;
+    }
+
     public bool SetStatus(int id, string status)
     {
-        lock (_sync)
-        {
-            var booking = _bookings.FirstOrDefault(b => b.Id == id);
-            if (booking == null) return false;
-            booking.Status = status;
-            return true;
-        }
+        using var db = dbFactory.CreateDbContext();
+        var booking = db.Bookings.FirstOrDefault(b => b.Id == id);
+        if (booking == null) return false;
+        booking.Status = status;
+        db.SaveChanges();
+        return true;
     }
 
     public bool RemoveCustomer(int id)
     {
-        lock (_sync)
-        {
-            if (_bookings.Any(b => b.CustomerId == id)) return false;
-            return _customers.RemoveAll(c => c.Id == id) > 0;
-        }
+        using var db = dbFactory.CreateDbContext();
+        var customer = db.Customers.FirstOrDefault(c => c.Id == id);
+        if (customer == null || db.Bookings.Any(b => b.CustomerId == id)) return false;
+        db.Customers.Remove(customer);
+        db.SaveChanges();
+        return true;
     }
 
     public Customer? SaveCustomer(Customer input)
     {
-        lock (_sync)
+        using var db = dbFactory.CreateDbContext();
+        var customer = input.Id > 0 ? db.Customers.FirstOrDefault(c => c.Id == input.Id) : null;
+        if (db.Customers.Any(c => c.Phone == input.Phone.Trim() && c.Id != input.Id)) return null;
+        if (customer == null)
         {
-            var match = _customers.FirstOrDefault(c => c.Id == input.Id && input.Id > 0);
-            if (match == null && _customers.Any(c => c.Phone == input.Phone.Trim())) return null;
-            if (match == null)
-            {
-                input.Id = _nextCustomerId++;
-                input.FullName = input.FullName.Trim(); input.Phone = input.Phone.Trim(); input.Email = input.Email?.Trim();
-                input.CreatedAt = DateTime.UtcNow; _customers.Add(input);
-                return input;
-            }
-            match.FullName = input.FullName.Trim(); match.Phone = input.Phone.Trim(); match.Email = input.Email?.Trim();
-            match.IdentityNumber = input.IdentityNumber?.Trim();
-            return match;
+            customer = new Customer { CreatedAt = DateTime.UtcNow };
+            db.Customers.Add(customer);
         }
+        customer.FullName = input.FullName.Trim();
+        customer.Phone = input.Phone.Trim();
+        customer.Email = input.Email?.Trim();
+        customer.IdentityNumber = input.IdentityNumber?.Trim();
+        db.SaveChanges();
+        return new Customer
+        {
+            Id = customer.Id, FullName = customer.FullName, Phone = customer.Phone,
+            Email = customer.Email, IdentityNumber = customer.IdentityNumber, CreatedAt = customer.CreatedAt
+        };
     }
 
     public static Booking Clone(Booking b) => new()
@@ -105,3 +179,4 @@ public class BookingStore
         Details = b.Details.Select(d => new BookingDetail { Id = d.Id, BookingId = b.Id, RoomNumber = d.RoomNumber, RoomType = d.RoomType, PricePerNight = d.PricePerNight }).ToList()
     };
 }
+
