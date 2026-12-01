@@ -20,6 +20,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<StayServiceStore>();
 builder.Services.AddSingleton<RoomMaintenanceStore>();
+builder.Services.AddSingleton<BillingStore>();
 builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddDbContextFactory<HotelDbContext>(options =>

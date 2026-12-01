@@ -1,4 +1,420 @@
-﻿@page
+@page
 @model HotelManagement.Pages.Admin.InvoicesModel
+@{
+    ViewData["Title"] = "Hóa đơn, Thanh toán & Thống kê";
+    var fromStr = Model.From?.ToString("yyyy-MM-dd") ?? "";
+    var toStr = Model.To?.ToString("yyyy-MM-dd") ?? "";
+}
 
-<h1>Invoices</h1>
+<style>
+    @@media print {
+        .admin-sidebar, .admin-topbar, .no-print { display: none !important; }
+        .admin-main-panel, .admin-scroll-content { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+        .card, .admin-module-card { border: 1px solid #ddd !important; box-shadow: none !important; }
+    }
+</style>
+
+<div class="admin-page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="admin-page-kicker">MỤC 5 • TÀI CHÍNH &amp; TRẢ PHÒNG</span>
+        <h1 class="h3 fw-bold mb-1">Hóa đơn, Thanh toán &amp; Thống kê Doanh thu</h1>
+        <p class="text-muted mb-0">Trả phòng, kiểm tra dịch vụ, ghi nhận thanh toán, xem biểu đồ và xuất báo cáo Excel / PDF.</p>
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <a class="btn btn-success rounded-pill px-3"
+           href="/api/billing/export/excel?from=@fromStr&to=@toStr">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+        </a>
+        <button type="button" class="btn btn-outline-dark rounded-pill px-3" onclick="window.print()">
+            <i class="bi bi-filetype-pdf me-1"></i>In / Xuất PDF
+        </button>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.FlashMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show no-print" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@Model.FlashMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.FlashError))
+{
+    <div class="alert alert-danger alert-dismissible fade show no-print" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@Model.FlashError
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- KPI Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Tổng doanh thu (gồm VAT 8%)</small>
+            <strong class="fs-4 text-primary">@Model.Summary.TotalRevenue.ToString("N0") đ</strong>
+            <div class="small text-muted mt-1">@Model.Summary.TotalInvoices hóa đơn</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Doanh thu Phòng / Dịch vụ</small>
+            <strong class="fs-5">@Model.Summary.TotalRoomRevenue.ToString("N0") đ</strong>
+            <div class="small text-info mt-1">Dịch vụ: @Model.Summary.TotalServiceRevenue.ToString("N0") đ</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Đã thanh toán</small>
+            <strong class="fs-4 text-success">@Model.Summary.TotalCollected.ToString("N0") đ</strong>
+            <div class="small text-muted mt-1">@Model.Summary.PaidInvoices hóa đơn đã hoàn tất</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Còn phải thu</small>
+            <strong class="fs-4 text-danger">@Model.Summary.TotalOutstanding.ToString("N0") đ</strong>
+            <div class="small text-muted mt-1">@Model.Summary.UnpaidOrPartialInvoices hóa đơn chưa đủ</div>
+        </div>
+    </div>
+</div>
+
+<!-- Checkout & Create Invoice Form -->
+<div class="admin-module-card mb-4 no-print">
+    <h2 class="h6 fw-bold mb-3"><i class="bi bi-door-closed text-warning me-2"></i>Trả phòng &amp; Lập hóa đơn</h2>
+    @if (Model.PendingCheckoutStays.Count == 0)
+    {
+        <p class="text-muted small mb-0">Tất cả kỳ lưu trú hiện tại đã được trả phòng và xuất hóa đơn.</p>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Checkout" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Chọn kỳ lưu trú</label>
+                <select name="stayId" class="form-select" required>
+                    @foreach (var stay in Model.PendingCheckoutStays)
+                    {
+                        var svcTotal = stay.ServiceUsages.Where(u => u.Status != "Cancelled").Sum(u => u.TotalPrice);
+                        <option value="@stay.Id">
+                            @stay.StayCode - Phòng @stay.RoomNumber (@stay.PrimaryGuestName) | DV: @svcTotal.ToString("N0") đ [@stay.Status]
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Giảm giá (đ)</label>
+                <input type="number" name="discount" class="form-control" value="0" min="0" step="10000" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Ghi chú hóa đơn</label>
+                <input type="text" name="note" class="form-control" placeholder="VD: Khách VIP / Trả phòng sớm..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-warning w-100 fw-semibold">
+                    <i class="bi bi-receipt me-1"></i>Xuất hóa đơn
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+<!-- Filter & Invoice List -->
+<div class="admin-module-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-list-check text-primary me-2"></i>Danh sách Hóa đơn &amp; Kiểm tra dịch vụ</h2>
+        <form method="get" class="d-flex flex-wrap gap-2 no-print">
+            <input type="hidden" name="From" value="@fromStr" />
+            <input type="hidden" name="To" value="@toStr" />
+            <select name="StatusFilter" class="form-select form-select-sm" style="width:auto;">
+                <option value="All" selected="@(Model.StatusFilter is null or "All")">Tất cả trạng thái</option>
+                <option value="Unpaid" selected="@(Model.StatusFilter == "Unpaid")">Chưa thanh toán</option>
+                <option value="Partial" selected="@(Model.StatusFilter == "Partial")">Thanh toán một phần</option>
+                <option value="Paid" selected="@(Model.StatusFilter == "Paid")">Đã thanh toán</option>
+            </select>
+            <input type="text" name="Query" value="@Model.Query" class="form-control form-control-sm" style="width:220px;" placeholder="Tìm mã HD, lưu trú, SĐT, phòng..." />
+            <button type="submit" class="btn btn-sm btn-dark">Lọc</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã HĐ</th>
+                    <th>Lưu trú / Phòng</th>
+                    <th>Khách hàng</th>
+                    <th class="text-end">Tiền phòng</th>
+                    <th class="text-end">Dịch vụ</th>
+                    <th class="text-end">Tổng cộng</th>
+                    <th class="text-end">Đã thu / Còn lại</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end no-print">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Invoices.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">Không có hóa đơn nào phù hợp.</td>
+                    </tr>
+                }
+                @foreach (var inv in Model.Invoices)
+                {
+                    var badgeClass = inv.Status switch
+                    {
+                        "Paid" => "bg-success-subtle text-success-emphasis",
+                        "Partial" => "bg-warning-subtle text-warning-emphasis",
+                        _ => "bg-danger-subtle text-danger-emphasis"
+                    };
+                    var statusText = inv.Status switch
+                    {
+                        "Paid" => "Đã thanh toán",
+                        "Partial" => "Thanh toán 1 phần",
+                        _ => "Chưa thanh toán"
+                    };
+                    <tr>
+                        <td class="fw-semibold">@inv.InvoiceCode</td>
+                        <td>
+                            <div class="fw-semibold">Phòng @inv.RoomNumber <small class="text-muted">(@inv.Nights đêm)</small></div>
+                            <small class="text-muted">@inv.StayCode</small>
+                        </td>
+                        <td>
+                            <div>@inv.CustomerName</div>
+                            <small class="text-muted">@inv.CustomerPhone</small>
+                        </td>
+                        <td class="text-end">@inv.RoomCharge.ToString("N0") đ</td>
+                        <td class="text-end">@inv.ServiceCharge.ToString("N0") đ</td>
+                        <td class="text-end fw-bold">@inv.TotalAmount.ToString("N0") đ</td>
+                        <td class="text-end">
+                            <div class="text-success small">@inv.PaidAmount.ToString("N0") đ</div>
+                            @if (inv.RemainingAmount > 0)
+                            {
+                                <div class="text-danger small fw-semibold">Còn: @inv.RemainingAmount.ToString("N0") đ</div>
+                            }
+                        </td>
+                        <td><span class="badge @badgeClass rounded-pill">@statusText</span></td>
+                        <td class="text-end no-print">
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#detailModal-@inv.Id">
+                                    Chi tiết
+                                </button>
+                                @if (inv.RemainingAmount > 0)
+                                {
+                                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#payModal-@inv.Id">
+                                        Thanh toán
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Charts & Date Range -->
+<div class="admin-module-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-bar-chart-line text-success me-2"></i>Biểu đồ thống kê doanh thu</h2>
+        <form method="get" class="d-flex flex-wrap gap-2 align-items-center no-print">
+            <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+            <input type="hidden" name="Query" value="@Model.Query" />
+            <input type="date" name="From" value="@fromStr" class="form-control form-control-sm" style="width:auto;" />
+            <span class="small text-muted">đến</span>
+            <input type="date" name="To" value="@toStr" class="form-control form-control-sm" style="width:auto;" />
+            <button type="submit" class="btn btn-sm btn-outline-primary">Cập nhật biểu đồ</button>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <canvas id="revenueBarChart" height="120"></canvas>
+        </div>
+        <div class="col-lg-4">
+            <canvas id="paymentMethodChart" height="180"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Detail & Payment Modals -->
+@foreach (var inv in Model.Invoices)
+{
+    <!-- Detail Modal -->
+    <div class="modal fade no-print" id="detailModal-@inv.Id" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Chi tiết hóa đơn @inv.InvoiceCode</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3 small">
+                        <div class="col-sm-6">
+                            <div><strong>Khách hàng:</strong> @inv.CustomerName (@inv.CustomerPhone)</div>
+                            <div><strong>Phòng:</strong> @inv.RoomNumber - @inv.RoomType (@inv.Nights đêm)</div>
+                        </div>
+                        <div class="col-sm-6 text-sm-end">
+                            <div><strong>Mã lưu trú:</strong> @inv.StayCode</div>
+                            <div><strong>Ngày lập:</strong> @inv.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold small text-uppercase text-muted">Dịch vụ đã sử dụng</h6>
+                    <table class="table table-sm table-bordered mb-3">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Dịch vụ</th>
+                                <th class="text-center">SL</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Tiền phòng @inv.RoomNumber (@inv.Nights đêm)</td>
+                                <td class="text-center">@inv.Nights</td>
+                                <td class="text-end">@((inv.Nights > 0 ? inv.RoomCharge / inv.Nights : inv.RoomCharge).ToString("N0")) đ</td>
+                                <td class="text-end">@inv.RoomCharge.ToString("N0") đ</td>
+                            </tr>
+                            @if (inv.Stay?.ServiceUsages != null)
+                            {
+                                @foreach (var u in inv.Stay.ServiceUsages.Where(x => x.Status != "Cancelled"))
+                                {
+                                    <tr>
+                                        <td>@u.ServiceName <small class="text-muted">(@u.Unit)</small></td>
+                                        <td class="text-center">@u.Quantity</td>
+                                        <td class="text-end">@u.UnitPrice.ToString("N0") đ</td>
+                                        <td class="text-end">@u.TotalPrice.ToString("N0") đ</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr><td colspan="3" class="text-end">Giảm giá</td><td class="text-end">-@inv.Discount.ToString("N0") đ</td></tr>
+                            <tr><td colspan="3" class="text-end">Thuế VAT (8%)</td><td class="text-end">@inv.Tax.ToString("N0") đ</td></tr>
+                            <tr class="fw-bold table-light"><td colspan="3" class="text-end">Tổng cộng</td><td class="text-end">@inv.TotalAmount.ToString("N0") đ</td></tr>
+                        </tfoot>
+                    </table>
+
+                    <h6 class="fw-bold small text-uppercase text-muted">Lịch sử thanh toán</h6>
+                    @if (inv.Payments.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Chưa có giao dịch thanh toán nào.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush small">
+                            @foreach (var p in inv.Payments)
+                            {
+                                <li class="list-group-item d-flex justify-content-between px-0">
+                                    <span><strong>@p.PaymentCode</strong> • @p.Method @(string.IsNullOrEmpty(p.TransactionRef) ? "" : $"({p.TransactionRef})") - @p.PaidAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                    <span class="fw-semibold text-success">+@p.Amount.ToString("N0") đ</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-dark" onclick="window.print()"><i class="bi bi-printer me-1"></i>In PDF</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    @if (inv.RemainingAmount > 0)
+    {
+        <div class="modal fade no-print" id="payModal-@inv.Id" tabindex="-1">
+            <div class="modal-dialog">
+                <form method="post" asp-page-handler="Pay" class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Thanh toán @inv.InvoiceCode</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="invoiceId" value="@inv.Id" />
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Số tiền thanh toán (Còn lại: @inv.RemainingAmount.ToString("N0") đ)</label>
+                            <input type="number" name="amount" class="form-control" value="@inv.RemainingAmount" min="1000" max="@inv.RemainingAmount" step="1000" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Phương thức thanh toán</label>
+                            <select name="method" class="form-select">
+                                <option value="Cash">Tiền mặt (Cash)</option>
+                                <option value="Transfer">Chuyển khoản (Transfer)</option>
+                                <option value="Card">Thẻ ngân hàng (Card)</option>
+                                <option value="QR">Quét mã QR</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Mã giao dịch (nếu có)</label>
+                            <input type="text" name="transactionRef" class="form-control" placeholder="VD: VCB-123456" />
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label small fw-semibold">Ghi chú</label>
+                            <input type="text" name="note" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Xác nhận thanh toán</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        const dailyData = @Html.Raw(Model.DailyChartJson);
+        const methodData = @Html.Raw(Model.MethodChartJson);
+
+        const barCtx = document.getElementById('revenueBarChart');
+        if (barCtx) {
+            new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: dailyData.length ? dailyData.map(x => x.Label) : ['Chưa có dữ liệu'],
+                    datasets: [
+                        {
+                            label: 'Tiền phòng (đ)',
+                            data: dailyData.length ? dailyData.map(x => x.RoomRevenue) : [0],
+                            backgroundColor: 'rgba(13, 110, 253, 0.75)'
+                        },
+                        {
+                            label: 'Tiền dịch vụ (đ)',
+                            data: dailyData.length ? dailyData.map(x => x.ServiceRevenue) : [0],
+                            backgroundColor: 'rgba(25, 135, 84, 0.75)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        const pieCtx = document.getElementById('paymentMethodChart');
+        if (pieCtx) {
+            new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: methodData.length ? methodData.map(x => x.Method) : ['Chưa có thanh toán'],
+                    datasets: [{
+                        data: methodData.length ? methodData.map(x => x.Amount) : [1],
+                        backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#6f42c1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+    </script>
+}

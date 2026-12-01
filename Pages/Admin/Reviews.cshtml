@@ -3,14 +3,137 @@
 @{
     ViewData["Title"] = "Đánh giá khách hàng";
 }
-<div class="admin-page-heading mb-4">
-    <span class="admin-page-kicker">CHĂM SÓC KHÁCH HÀNG</span>
-    <h1 class="h3 fw-bold mb-1">Đánh giá khách hàng</h1>
-    <p class="text-muted mb-0">Nơi theo dõi phản hồi và chất lượng dịch vụ.</p>
+
+<div class="admin-page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="admin-page-kicker">MỤC 5 • CHĂM SÓC KHÁCH HÀNG</span>
+        <h1 class="h3 fw-bold mb-1">Đánh giá chất lượng dịch vụ</h1>
+        <p class="text-muted mb-0">Theo dõi phản hồi từ khách lưu trú và gửi phản hồi của khách sạn.</p>
+    </div>
+    <a asp-page="/User/Review" class="btn btn-outline-dark rounded-pill px-3">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Xem trang đánh giá khách
+    </a>
 </div>
-<div class="admin-module-card text-center py-5">
-    <i class="bi bi-chat-square-heart text-warning fs-1 mb-3"></i>
-    <h2 class="h5 fw-bold">Chưa có đánh giá để hiển thị</h2>
-    <p class="text-muted mb-3">Khi có dữ liệu đánh giá, danh sách sẽ được hiển thị tại đây.</p>
-    <a asp-page="/User/Review" class="btn btn-outline-dark rounded-pill px-4">Mở trang gửi đánh giá</a>
+
+@if (!string.IsNullOrWhiteSpace(Model.FlashMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @Model.FlashMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.FlashError))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Model.FlashError
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Điểm trung bình chung</small>
+            <strong class="fs-3 text-warning">@Model.AvgOverall.ToString("0.0") <i class="bi bi-star-fill fs-5"></i></strong>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Chất lượng phòng TB</small>
+            <strong class="fs-3">@Model.AvgRoom.ToString("0.0") / 5</strong>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Chất lượng dịch vụ TB</small>
+            <strong class="fs-3">@Model.AvgService.ToString("0.0") / 5</strong>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="admin-module-card h-100">
+            <small class="text-muted d-block">Chờ phản hồi</small>
+            <strong class="fs-3 text-danger">@Model.PendingReplyCount</strong>
+        </div>
+    </div>
 </div>
+
+<div class="admin-module-card mb-4">
+    <form method="get" class="d-flex flex-wrap align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+            <label class="small fw-semibold mb-0">Lọc từ số sao:</label>
+            <select name="MinRating" class="form-select form-select-sm" style="width:auto;">
+                <option value="">Tất cả</option>
+                <option value="5" selected="@(Model.MinRating == 5)">5 sao</option>
+                <option value="4" selected="@(Model.MinRating == 4)">4 sao trở lên</option>
+                <option value="3" selected="@(Model.MinRating == 3)">3 sao trở lên</option>
+            </select>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="PendingOnly" value="true" id="pendingOnlyChk" checked="@Model.PendingOnly" />
+            <label class="form-check-label small" for="pendingOnlyChk">Chỉ hiện đánh giá chưa phản hồi</label>
+        </div>
+        <button type="submit" class="btn btn-sm btn-dark">Áp dụng</button>
+    </form>
+</div>
+
+@if (Model.Reviews.Count == 0)
+{
+    <div class="admin-module-card text-center py-5">
+        <i class="bi bi-chat-square-heart text-warning fs-1 mb-3"></i>
+        <h2 class="h5 fw-bold">Chưa có đánh giá phù hợp</h2>
+        <p class="text-muted mb-0">Thử bỏ bộ lọc hoặc chờ khách hàng gửi đánh giá mới.</p>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var r in Model.Reviews)
+        {
+            <div class="admin-module-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <strong class="fs-6">@r.CustomerName</strong>
+                        @if (!string.IsNullOrWhiteSpace(r.StayCode))
+                        {
+                            <span class="badge bg-light text-dark border ms-2">@r.StayCode</span>
+                        }
+                        @if (r.RoomNumber.HasValue)
+                        {
+                            <span class="badge bg-info-subtle text-info-emphasis ms-1">Phòng @r.RoomNumber</span>
+                        }
+                        <div class="small text-muted mt-1">
+                            @r.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") •
+                            Phòng: <strong>@r.RoomRating/5</strong> • Dịch vụ: <strong>@r.ServiceRating/5</strong>
+                        </div>
+                    </div>
+                    <div class="text-warning fs-5">
+                        @for (int s = 1; s <= 5; s++)
+                        {
+                            <i class="bi @(s <= r.OverallRating ? "bi-star-fill" : "bi-star")"></i>
+                        }
+                    </div>
+                </div>
+
+                <p class="mb-3">@r.Comment</p>
+
+                @if (!string.IsNullOrWhiteSpace(r.AdminReply))
+                {
+                    <div class="bg-light border-start border-4 border-warning p-3 rounded-end small">
+                        <div class="fw-semibold text-dark mb-1">
+                            <i class="bi bi-reply-fill text-warning me-1"></i>Phản hồi từ Aurelia Grand (@r.RepliedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")):
+                        </div>
+                        <div class="text-muted">@r.AdminReply</div>
+                    </div>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Reply" class="d-flex gap-2">
+                        <input type="hidden" name="reviewId" value="@r.Id" />
+                        <input type="text" name="reply" class="form-control form-control-sm" placeholder="Nhập lời cảm ơn hoặc phản hồi cho khách..." required />
+                        <button type="submit" class="btn btn-sm btn-warning fw-semibold text-nowrap">Gửi phản hồi</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+}
