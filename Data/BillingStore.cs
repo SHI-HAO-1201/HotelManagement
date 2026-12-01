@@ -28,7 +28,15 @@ public class BillingStore
 
     private void SeedInitialData()
     {
-        var stays = _stayStore.GetStays();
+        List<Stay> stays;
+        try
+        {
+            stays = _stayStore.GetStays();
+        }
+        catch
+        {
+            stays = new List<Stay>();
+        }
         var checkedOutStay = stays.FirstOrDefault(s => s.Status == "CheckedOut");
         var checkedInStay = stays.FirstOrDefault(s => s.Status == "CheckedIn");
 
@@ -460,10 +468,19 @@ public class BillingStore
         int roomRating, int serviceRating, int overallRating, string comment, out string? error)
     {
         error = null;
-        var matchedStay = string.IsNullOrWhiteSpace(stayCode)
-            ? null
-            : _stayStore.FindStays(stayCode.Trim()).FirstOrDefault(s =>
-                s.StayCode.Equals(stayCode.Trim(), StringComparison.OrdinalIgnoreCase));
+        Stay? matchedStay = null;
+        if (!string.IsNullOrWhiteSpace(stayCode))
+        {
+            try
+            {
+                matchedStay = _stayStore.FindStays(stayCode.Trim()).FirstOrDefault(s =>
+                    s.StayCode.Equals(stayCode.Trim(), StringComparison.OrdinalIgnoreCase));
+            }
+            catch
+            {
+                matchedStay = null;
+            }
+        }
 
         lock (_sync)
         {
@@ -515,7 +532,18 @@ public class BillingStore
 
     private Invoice CloneInvoiceWithDetails(Invoice i)
     {
-        var stay = i.StayId > 0 ? _stayStore.GetStayById(i.StayId) : null;
+        Stay? stay = null;
+        if (i.StayId > 0)
+        {
+            try
+            {
+                stay = _stayStore.GetStayById(i.StayId);
+            }
+            catch
+            {
+                stay = null;
+            }
+        }
         var payments = _payments
             .Where(p => p.InvoiceId == i.Id)
             .OrderByDescending(p => p.PaidAt)
