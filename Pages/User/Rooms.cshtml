@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model HotelManagement.Pages.User.RoomsModel
 @{
     ViewData["Title"] = "Danh sách phòng";
@@ -215,6 +215,10 @@
                                             @room.PricePerNight.ToString("N0")đ
                                         </div>
                                         <div class="small text-muted">/ đêm (đã gồm ăn sáng)</div>
+                                        @if (room.PriceAdjustmentReason is not null)
+                                        {
+                                            <div class="small text-warning mt-1">Giá tăng @room.PriceIncreasePercent?.ToString("0.##")% · @room.PriceAdjustmentReason</div>
+                                        }
                                     </div>
     
                                     <div class="room-price-actions-column">

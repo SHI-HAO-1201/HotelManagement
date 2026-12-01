@@ -13,6 +13,10 @@ public class RoomPrice
     public string RateName { get; set; } = "Giá cơ bản";
 
     public bool IsSeasonal { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    [Column(TypeName = "decimal(5,2)")]
+    public decimal IncreasePercent { get; set; }
 
     [Column(TypeName = "decimal(18,2)")]
     public decimal PricePerNight { get; set; }

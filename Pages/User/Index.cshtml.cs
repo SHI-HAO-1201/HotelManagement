@@ -17,6 +17,11 @@ public class IndexModel(HotelDbContext db) : PageModel
         var activeTypeCodes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).Select(type => type.Code).ToHashSetAsync();
         var categories = HotelRoomCatalog.GetHotelRooms().Where(type => activeTypeCodes.Contains(type.Code)).ToList();
         var rooms = HotelRoomCatalog.GetIndividualHotelRooms().Where(room => activeTypeCodes.Contains(room.Code)).ToList();
+        var seasonalRates = await db.RoomPrices.AsNoTracking().Include(price => price.Room)
+            .Where(price => price.IsSeasonal && price.IsActive && price.EffectiveFrom <= CheckIn.Date
+                && (price.EffectiveTo == null || price.EffectiveTo >= CheckIn.Date))
+            .ToListAsync();
+        RoomPricing.ApplySeasonalRates(rooms, seasonalRates, CheckIn);
         RoomTypes = categories.Select(category =>
         {
             var categoryRooms = rooms.Where(room => room.Code == category.Code).ToList();

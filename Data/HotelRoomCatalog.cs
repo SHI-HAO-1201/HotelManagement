@@ -494,6 +494,8 @@ public class RoomCategoryItem
     public string BedConfig { get; set; } = "";
     public string ViewDescription { get; set; } = "";
     public decimal PricePerNight { get; set; }
+    public string? PriceAdjustmentReason { get; set; }
+    public decimal? PriceIncreasePercent { get; set; }
     public string PriceRangeText { get; set; } = "";
     public string VisualTheme { get; set; } = "suite-visual-1";
     public string IconClass { get; set; } = "bi-door-open";

@@ -73,6 +73,12 @@ var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryIte
             SelectedRoom.InventoryItems = storedRoom.InventoryItems.Select(item => new RoomInventoryItem(item.Category, item.Name, item.Quantity, item.Unit, item.IsEssential)).ToList();
         }
 
+        var seasonalRates = await db.RoomPrices.AsNoTracking().Include(price => price.Room)
+            .Where(price => price.IsSeasonal && price.IsActive && price.EffectiveFrom <= CheckIn.Date
+                && (price.EffectiveTo == null || price.EffectiveTo >= CheckIn.Date))
+            .ToListAsync();
+        RoomPricing.ApplySeasonalRates(new[] { SelectedRoom }, seasonalRates, CheckIn);
+
         var selectedRoomNumber = int.Parse(SelectedRoom.RoomNumber);
         var isBooked = store.GetUnavailableRoomNumbers(CheckIn, CheckOut).Contains(selectedRoomNumber);
         SelectedRoom.IsAvailable = !isBooked;

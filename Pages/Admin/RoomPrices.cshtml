@@ -3,10 +3,73 @@
 @{
     ViewData["Title"] = "Bảng giá phòng";
 }
-<div class="admin-page-heading mb-4"><span class="admin-page-kicker">QUẢN LÝ PHÒNG</span><h1 class="h3 fw-bold mb-1">Bảng giá phòng</h1><p class="text-muted mb-0">Giá tham khảo theo từng phòng, phản ánh hạng phòng, diện tích và tầng.</p></div>
-<div class="row g-3 mb-4"><div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Số mức giá đang hiển thị</div><div class="fs-3 fw-bold">@Model.Rooms.Count</div></div></div><div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Giá thấp nhất</div><div class="fs-3 fw-bold text-success">@Model.LowestPrice.ToString("N0")đ</div></div></div><div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Giá cao nhất</div><div class="fs-3 fw-bold text-warning">@Model.HighestPrice.ToString("N0")đ</div></div></div></div>
-<div class="admin-module-card p-3 p-lg-4 mb-3"><form method="get" class="row g-3 align-items-end"><div class="col-md-5"><label asp-for="Type" class="form-label">Lọc theo hạng phòng</label><select asp-for="Type" class="form-select"><option value="">Tất cả hạng phòng</option>@foreach(var type in Model.Types){<option value="@type">@type</option>}</select></div><div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i>Lọc giá</button></div></form></div>
-<div class="admin-module-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Phòng</th><th>Tầng</th><th>Hạng phòng</th><th>Sức chứa</th><th>Diện tích</th><th>Giá/đêm</th><th>Khung tham khảo</th></tr></thead><tbody>
-@if(Model.Rooms.Count == 0){<tr><td colspan="7" class="text-center text-muted py-4">Không có mức giá phù hợp.</td></tr>}
-@foreach(var room in Model.Rooms){<tr><td class="fw-semibold">@room.RoomNumber</td><td>Tầng @room.Floor</td><td>@room.Name <span class="badge text-bg-warning">@room.Badge</span></td><td>@room.CapacityText</td><td>@room.AreaSqm m²</td><td class="fw-bold text-warning">@room.PricePerNight.ToString("N0")đ</td><td>@room.PriceRangeText / đêm</td></tr>}
+<div class="admin-page-heading mb-4">
+    <span class="admin-page-kicker">QUẢN LÝ PHÒNG</span>
+    <h1 class="h3 fw-bold mb-1">Bảng giá phòng</h1>
+    <p class="text-muted mb-0">Giá theo từng phòng và chương trình tăng giá theo ngày lễ, kỳ nghỉ.</p>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message)) { <div class="alert alert-success">@Model.Message</div> }
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger">@Model.Error</div> }
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+<div class="admin-module-card p-3 p-lg-4 mb-4">
+    <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="rounded-circle bg-warning-subtle text-warning px-3 py-2"><i class="bi bi-calendar-event"></i></span>
+        <div><h2 class="h5 fw-bold mb-1">Áp dụng giá ngày lễ / kỳ nghỉ</h2>
+            <p class="text-muted mb-0">Nhập khoảng ngày, phần trăm tăng và lý do. Giá mới được tính từ giá gốc từng phòng; giá gốc không bị thay đổi.</p></div>
+    </div>
+    <form method="post" asp-page-handler="ApplySeasonal" class="row g-3 align-items-end">
+        <div class="col-md-6 col-xl-2"><label asp-for="Seasonal.StartDate" class="form-label">Từ ngày</label><input asp-for="Seasonal.StartDate" type="date" class="form-control" /><span asp-validation-for="Seasonal.StartDate" class="text-danger small"></span></div>
+        <div class="col-md-6 col-xl-2"><label asp-for="Seasonal.EndDate" class="form-label">Đến ngày</label><input asp-for="Seasonal.EndDate" type="date" class="form-control" /><span asp-validation-for="Seasonal.EndDate" class="text-danger small"></span></div>
+        <div class="col-md-4 col-xl-2"><label asp-for="Seasonal.IncreasePercent" class="form-label">Mức tăng (%)</label><div class="input-group"><input asp-for="Seasonal.IncreasePercent" type="number" min="1" max="300" step="0.5" class="form-control" /><span class="input-group-text">%</span></div><span asp-validation-for="Seasonal.IncreasePercent" class="text-danger small"></span></div>
+        <div class="col-md-8 col-xl-4"><label asp-for="Seasonal.Reason" class="form-label">Lý do áp dụng</label><input asp-for="Seasonal.Reason" class="form-control" maxlength="80" placeholder="Ví dụ: Tết Nguyên Đán, kỳ nghỉ hè" /><span asp-validation-for="Seasonal.Reason" class="text-danger small"></span></div>
+        <div class="col-xl-2 d-grid"><button class="btn btn-warning fw-semibold" type="submit"><i class="bi bi-check2-circle me-1"></i>Áp dụng toàn bộ</button></div>
+    </form>
+    <div class="small text-muted mt-3">Giá áp dụng khi ngày nhận phòng nằm trong khoảng đã chọn. Không cho phép các đợt giá trùng ngày để tránh cộng dồn ngoài ý muốn.</div>
+</div>
+
+@if (Model.Schedules.Count > 0)
+{
+    <div class="admin-module-card p-3 p-lg-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Các đợt giá đã tạo</h2>
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Lý do</th><th>Thời gian</th><th>Mức tăng</th><th>Phòng áp dụng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody>@foreach (var schedule in Model.Schedules)
+            {<tr>
+                <td class="fw-semibold">@schedule.Reason</td>
+                <td>@schedule.StartDate.ToString("dd/MM/yyyy") – @(schedule.EndDate?.ToString("dd/MM/yyyy") ?? "Không giới hạn")</td>
+                <td><span class="badge text-bg-warning">+@schedule.IncreasePercent.ToString("0.##")%</span></td>
+                <td>@schedule.RoomCount phòng</td>
+                <td><span class="badge @(schedule.IsActive ? "text-bg-success" : "text-bg-secondary")">@(schedule.IsActive ? "Đang áp dụng" : "Đã quay về giá gốc")</span></td>
+                <td>
+                    @if (schedule.IsActive)
+                    {
+                        <form method="post" asp-page-handler="RestoreSeasonal" onsubmit="return confirm('Ngừng đợt giá này và đưa các phòng về giá gốc?')">
+                            <input type="hidden" name="startDate" value="@schedule.StartDate.ToString("yyyy-MM-dd")" />
+                            <input type="hidden" name="endDate" value="@(schedule.EndDate?.ToString("yyyy-MM-dd") ?? "")" />
+                            <input type="hidden" name="increasePercent" value="@schedule.IncreasePercent" />
+                            <input type="hidden" name="reason" value="@schedule.Reason" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap"><i class="bi bi-arrow-counterclockwise me-1"></i>Quay về giá gốc</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted small">Đã ngừng</span>
+                    }
+                </td>
+            </tr>}</tbody>
+        </table></div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Số mức giá đang hiển thị</div><div class="fs-3 fw-bold">@Model.Rooms.Count</div></div></div>
+    <div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Giá thấp nhất</div><div class="fs-3 fw-bold text-success">@Model.LowestPrice.ToString("N0")đ</div></div></div>
+    <div class="col-sm-6 col-xl-4"><div class="admin-stat-card h-100"><div class="small text-muted">Giá cao nhất</div><div class="fs-3 fw-bold text-warning">@Model.HighestPrice.ToString("N0")đ</div></div></div>
+</div>
+<div class="admin-module-card p-3 p-lg-4 mb-3"><form method="get" class="row g-3 align-items-end"><div class="col-md-5"><label asp-for="Type" class="form-label">Lọc theo hạng phòng</label><select asp-for="Type" class="form-select"><option value="">Tất cả hạng phòng</option>@foreach (var type in Model.Types) { <option value="@type">@type</option> }</select></div><div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i>Lọc giá</button></div></form></div>
+<div class="admin-module-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Phòng</th><th>Tầng</th><th>Hạng phòng</th><th>Sức chứa</th><th>Diện tích</th><th>Giá/đêm</th><th>Áp dụng</th></tr></thead><tbody>
+@if (Model.Rooms.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">Không có mức giá phù hợp.</td></tr> }
+@foreach (var room in Model.Rooms) { <tr><td class="fw-semibold">@room.RoomNumber</td><td>Tầng @room.Floor</td><td>@room.Name <span class="badge text-bg-warning">@room.Badge</span></td><td>@room.CapacityText</td><td>@room.AreaSqm m²</td><td class="fw-bold text-warning">@room.PricePerNight.ToString("N0")đ</td><td>@if (room.PriceAdjustmentReason is not null) { <span class="badge text-bg-warning">+@room.PriceIncreasePercent?.ToString("0.##")% · @room.PriceAdjustmentReason</span> } else { <span class="text-muted">Giá cơ bản</span> }</td></tr> }
 </tbody></table></div></div>
