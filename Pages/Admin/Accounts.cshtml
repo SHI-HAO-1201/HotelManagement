@@ -10,9 +10,9 @@
         <div class="row align-items-center g-3">
             <div class="col-lg-8">
                 <span class="badge bg-warning text-dark fw-bold mb-2">HỆ THỐNG & BẢO MẬT</span>
-                <h2 class="fw-bold mb-1">Quản lý tài khoản đăng nhập (TaiKhoan)</h2>
+                <h2 class="fw-bold mb-1">Quản lý tài khoản đăng nhập</h2>
                 <p class="text-white-50 small mb-0">
-                    Cấp phát tài khoản cho nhân viên, phân vai trò truy cập, khóa/mở khóa và đặt lại mật khẩu an toàn trên cơ sở dữ liệu SQL Server.
+                    Cấp phát tài khoản cho nhân viên, phân vai trò truy cập, khóa/mở khóa và đặt lại mật khẩu.
                 </p>
             </div>
             <div class="col-lg-4 text-lg-end d-flex justify-content-lg-end gap-2 flex-wrap">
@@ -47,7 +47,7 @@
             <div class="admin-stat-card">
                 <div class="small text-muted">Tổng tài khoản</div>
                 <div class="fs-3 fw-bold text-dark">@Model.TotalAccounts</div>
-                <div class="small text-muted">Trong bảng TaiKhoan</div>
+                <div class="small text-muted">Toàn bộ hệ thống</div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
@@ -66,9 +66,9 @@
         </div>
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
-                <div class="small text-muted">Gắn hồ sơ nhân viên</div>
+                <div class="small text-muted">Tài khoản nhân viên</div>
                 <div class="fs-3 fw-bold text-primary">@Model.LinkedEmployeeAccounts</div>
-                <div class="small text-muted">Liên kết bảng NhanVien</div>
+                <div class="small text-muted">Đã gắn hồ sơ nhân sự</div>
             </div>
         </div>
     </div>
@@ -121,18 +121,18 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold">Vai trò (VaiTro) *</label>
+                            <label class="form-label small fw-semibold">Vai trò *</label>
                             <select asp-for="Input.RoleId" class="form-select" required>
                                 <option value="">-- Chọn vai trò --</option>
                                 @foreach (var role in Model.Roles)
                                 {
-                                    <option value="@role.Id">@role.Name (@role.Code)</option>
+                                    <option value="@role.Id">@role.Name</option>
                                 }
                             </select>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold">Liên kết nhân viên (NhanVien)</label>
+                            <label class="form-label small fw-semibold">Liên kết nhân viên</label>
                             <select asp-for="Input.EmployeeId" class="form-select">
                                 <option value="">-- Không gắn nhân viên --</option>
                                 @foreach (var emp in Model.AvailableEmployees)

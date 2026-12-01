@@ -9,10 +9,10 @@
     <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
         <div class="row align-items-center g-3">
             <div class="col-lg-8">
-                <span class="badge bg-warning text-dark fw-bold mb-2">PHÂN QUYỀN RBAC</span>
+                <span class="badge bg-warning text-dark fw-bold mb-2">PHÂN QUYỀN HỆ THỐNG</span>
                 <h2 class="fw-bold mb-1">Quản lý vai trò, quyền & ma trận phân quyền</h2>
                 <p class="text-white-50 small mb-0">
-                    Cấu hình nhóm vai trò (VaiTro), danh mục quyền chức năng (Quyen) và gán quyền chi tiết cho từng vai trò (PhanQuyen).
+                    Cấu hình nhóm vai trò, danh mục quyền chức năng và gán quyền chi tiết cho từng bộ phận.
                 </p>
             </div>
             <div class="col-lg-4 text-lg-end">
@@ -42,23 +42,23 @@
     <div class="row g-3 mb-4">
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
-                <div class="small text-muted">Vai trò (VaiTro)</div>
+                <div class="small text-muted">Vai trò</div>
                 <div class="fs-3 fw-bold text-dark">@Model.Roles.Count</div>
                 <div class="small text-muted">Đang kích hoạt: @Model.Roles.Count(r => r.IsActive)</div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
-                <div class="small text-muted">Quyền chức năng (Quyen)</div>
+                <div class="small text-muted">Quyền chức năng</div>
                 <div class="fs-3 fw-bold text-primary">@Model.Permissions.Count</div>
                 <div class="small text-muted">Thuộc @Model.Permissions.Select(p => p.Module).Distinct().Count() phân hệ</div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
-                <div class="small text-muted">Lượt gán quyền (PhanQuyen)</div>
+                <div class="small text-muted">Lượt gán quyền</div>
                 <div class="fs-3 fw-bold text-warning">@Model.TotalRolePermissions</div>
-                <div class="small text-muted">Ánh xạ VaiTro ↔ Quyen</div>
+                <div class="small text-muted">Tổng quyền đã cấp</div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
@@ -75,7 +75,7 @@
         <li class="nav-item">
             <a class="nav-link rounded-pill px-4 @(Model.Tab == "matrix" ? "active bg-dark text-warning fw-semibold" : "bg-white text-dark border")"
                asp-page="/Admin/Roles" asp-route-tab="matrix" asp-route-selectedRoleId="@Model.SelectedRoleId">
-                <i class="bi bi-diagram-3 me-1"></i>Ma trận phân quyền (PhanQuyen)
+                <i class="bi bi-diagram-3 me-1"></i>Ma trận phân quyền
             </a>
         </li>
         <li class="nav-item">
