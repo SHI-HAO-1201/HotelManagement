@@ -3,9 +3,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Data;
 
-// DbContext ready for a configured relational provider when database connection is supplied.
 public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContext(options)
 {
+    // Module 1: Vai trò, Quyền, Phân quyền, Tài khoản, Nhân viên
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<Employee> Employees => Set<Employee>();
+
+    // Module 3 & 4: Khách hàng, Đặt phòng, Lưu trú, Dịch vụ
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<BookingDetail> BookingDetails => Set<BookingDetail>();
@@ -17,14 +24,84 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // ---- VaiTro (Role) ----
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.Code).IsUnique();
+            entity.HasIndex(x => x.Name).IsUnique();
+        });
+
+        // ---- Quyen (Permission) ----
+        modelBuilder.Entity<Permission>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.Code).IsUnique();
+        });
+
+        // ---- PhanQuyen (RolePermission) ----
+        modelBuilder.Entity<RolePermission>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.RoleId, x.PermissionId }).IsUnique();
+            entity.HasOne(x => x.Role)
+                .WithMany(r => r.RolePermissions)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Permission)
+                .WithMany(p => p.RolePermissions)
+                .HasForeignKey(x => x.PermissionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---- NhanVien (Employee) ----
+        modelBuilder.Entity<Employee>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.EmployeeCode).IsUnique();
+            entity.HasIndex(x => x.Phone);
+        });
+
+        // ---- TaiKhoan (Account) ----
+        modelBuilder.Entity<Account>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.Username).IsUnique();
+            entity.HasIndex(x => x.EmployeeId)
+                .IsUnique()
+                .HasFilter("[EmployeeId] IS NOT NULL");
+
+            entity.HasOne(x => x.Role)
+                .WithMany(r => r.Accounts)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Employee)
+                .WithOne(e => e.Account)
+                .HasForeignKey<Account>(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // ---- Existing entities ----
         modelBuilder.Entity<Customer>().HasKey(x => x.Id);
-        modelBuilder.Entity<Booking>().HasKey(x => x.Id);
-        modelBuilder.Entity<BookingDetail>().HasKey(x => x.Id);
-        modelBuilder.Entity<Booking>().HasIndex(x => x.BookingCode).IsUnique();
-        modelBuilder.Entity<Booking>().HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
-            .OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<BookingDetail>().HasOne<Booking>().WithMany(x => x.Details)
-            .HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Booking>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.BookingCode).HasMaxLength(24);
+            entity.HasIndex(x => x.BookingCode).IsUnique();
+            entity.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<BookingDetail>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.RoomType).HasMaxLength(40);
+            entity.Property(x => x.PricePerNight).HasColumnType("decimal(18,2)");
+            entity.HasOne<Booking>().WithMany(x => x.Details)
+                .HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Stay>().HasKey(x => x.Id);
         modelBuilder.Entity<Stay>().HasIndex(x => x.StayCode).IsUnique();

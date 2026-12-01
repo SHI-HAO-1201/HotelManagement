@@ -1,4 +1,5 @@
 using HotelManagement.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,16 +8,60 @@ builder.Logging.AddConsole();
 
 // Add services to the container.
 builder.Services.AddControllers();
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/Admin");
+    options.Conventions.AllowAnonymousToPage("/Admin/Login");
+    options.Conventions.AuthorizePage("/Admin/Accounts", PermissionConstants.AccountManage);
+    options.Conventions.AuthorizePage("/Admin/Roles", PermissionConstants.RoleManage);
+    options.Conventions.AuthorizePage("/Admin/Employees", PermissionConstants.EmployeeManage);
+});
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<StayServiceStore>();
+builder.Services.AddScoped<AuthService>();
 
-// Bật khi nối database (kiểm tra tên ConnectionStrings trong appsettings.json)
-// builder.Services.AddDbContext<HotelDbContext>(options =>
-//     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<HotelDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Admin/Login";
+        options.LogoutPath = "/Admin/Login";
+        options.AccessDeniedPath = "/Admin/Login";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        options.Cookie.Name = "AureliaHotel.Auth";
+        options.Cookie.HttpOnly = true;
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in PermissionConstants.All)
+    {
+        options.AddPolicy(permission, policy =>
+            policy.RequireAssertion(context => context.User.HasPermission(permission)));
+    }
+});
 
 var app = builder.Build();
+
+// Tự động áp dụng migration và khởi tạo dữ liệu mẫu khi khởi động ứng dụng
+using (var scope = app.Services.CreateScope())
+{
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<HotelDbContext>();
+        await db.Database.MigrateAsync();
+        await DbSeeder.SeedAsync(db);
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Không thể tự động migrate/seed cơ sở dữ liệu khi khởi động.");
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -29,6 +74,7 @@ app.UseHttpsRedirection();
 // Phục vụ file tĩnh trong wwwroot (css/user.css, js/site.js...)
 app.UseStaticFiles();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 // Mở trang quản trị khi truy cập gốc "/"

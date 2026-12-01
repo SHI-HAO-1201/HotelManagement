@@ -1,4 +1,395 @@
 ﻿@page
 @model HotelManagement.Pages.Admin.RolesModel
+@{
+    ViewData["Title"] = "Vai trò & phân quyền";
+}
 
-<h1>Roles</h1>
+<div class="container-fluid px-0">
+    <!-- Banner -->
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">PHÂN QUYỀN RBAC</span>
+                <h2 class="fw-bold mb-1">Quản lý vai trò, quyền & ma trận phân quyền</h2>
+                <p class="text-white-50 small mb-0">
+                    Cấu hình nhóm vai trò (VaiTro), danh mục quyền chức năng (Quyen) và gán quyền chi tiết cho từng vai trò (PhanQuyen).
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a asp-page="/Admin/Accounts" class="btn btn-warning btn-sm fw-semibold rounded-pill px-4 text-dark">
+                    <i class="bi bi-person-lock me-1"></i>Quản lý tài khoản
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Message"] is string msg)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@msg
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 4 KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Vai trò (VaiTro)</div>
+                <div class="fs-3 fw-bold text-dark">@Model.Roles.Count</div>
+                <div class="small text-muted">Đang kích hoạt: @Model.Roles.Count(r => r.IsActive)</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Quyền chức năng (Quyen)</div>
+                <div class="fs-3 fw-bold text-primary">@Model.Permissions.Count</div>
+                <div class="small text-muted">Thuộc @Model.Permissions.Select(p => p.Module).Distinct().Count() phân hệ</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Lượt gán quyền (PhanQuyen)</div>
+                <div class="fs-3 fw-bold text-warning">@Model.TotalRolePermissions</div>
+                <div class="small text-muted">Ánh xạ VaiTro ↔ Quyen</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Tài khoản áp dụng</div>
+                <div class="fs-3 fw-bold text-success">@Model.AssignedAccountCount</div>
+                <div class="small text-muted">Đang được phân quyền</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills gap-2 mb-4">
+        <li class="nav-item">
+            <a class="nav-link rounded-pill px-4 @(Model.Tab == "matrix" ? "active bg-dark text-warning fw-semibold" : "bg-white text-dark border")"
+               asp-page="/Admin/Roles" asp-route-tab="matrix" asp-route-selectedRoleId="@Model.SelectedRoleId">
+                <i class="bi bi-diagram-3 me-1"></i>Ma trận phân quyền (PhanQuyen)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-pill px-4 @(Model.Tab == "roles" ? "active bg-dark text-warning fw-semibold" : "bg-white text-dark border")"
+               asp-page="/Admin/Roles" asp-route-tab="roles">
+                <i class="bi bi-shield-lock me-1"></i>Vai trò (@Model.Roles.Count)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-pill px-4 @(Model.Tab == "permissions" ? "active bg-dark text-warning fw-semibold" : "bg-white text-dark border")"
+               asp-page="/Admin/Roles" asp-route-tab="permissions">
+                <i class="bi bi-key me-1"></i>Danh mục quyền (@Model.Permissions.Count)
+            </a>
+        </li>
+    </ul>
+
+    <!-- TAB 1: MA TRẬN PHÂN QUYỀN (PhanQuyen) -->
+    @if (Model.Tab == "matrix")
+    {
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-list-check text-warning me-2"></i>Chọn vai trò</h5>
+                        <div class="list-group list-group-flush gap-2">
+                            @foreach (var role in Model.Roles)
+                            {
+                                var isSelected = Model.SelectedRole?.Id == role.Id;
+                                <a asp-page="/Admin/Roles" asp-route-tab="matrix" asp-route-selectedRoleId="@role.Id"
+                                   class="list-group-item list-group-item-action rounded-3 border @(isSelected ? "bg-dark text-white border-warning" : "bg-light-subtle")">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-bold @(isSelected ? "text-warning" : "text-dark")">@role.Name</div>
+                                            <small class="@(isSelected ? "text-white-50" : "text-muted")">@role.Code • @role.Accounts.Count tài khoản</small>
+                                        </div>
+                                        <span class="badge @(isSelected ? "bg-warning text-dark" : "bg-secondary-subtle text-dark") rounded-pill">
+                                            @role.RolePermissions.Count quyền
+                                        </span>
+                                    </div>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                @if (Model.SelectedRole != null)
+                {
+                    <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                        <div class="card-body p-4">
+                            <form method="post" asp-page-handler="SaveMatrix">
+                                <input type="hidden" name="MatrixRoleId" value="@Model.SelectedRole.Id" />
+
+                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 pb-3 mb-3 border-bottom">
+                                    <div>
+                                        <span class="badge bg-dark text-warning mb-1">@Model.SelectedRole.Code</span>
+                                        <h5 class="fw-bold mb-1">Phân quyền cho: @Model.SelectedRole.Name</h5>
+                                        <p class="small text-muted mb-0">@Model.SelectedRole.Description</p>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="toggleAllPerms(true)">Chọn tất cả</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="toggleAllPerms(false)">Bỏ chọn</button>
+                                        <button type="submit" class="btn btn-sm btn-dark text-warning fw-semibold rounded-pill px-3">
+                                            <i class="bi bi-save me-1"></i>Lưu phân quyền
+                                        </button>
+                                    </div>
+                                </div>
+
+                                @foreach (var group in Model.Permissions.GroupBy(p => p.Module))
+                                {
+                                    <div class="mb-3">
+                                        <div class="small fw-bold text-uppercase text-muted mb-2">
+                                            <i class="bi bi-folder2-open text-warning me-1"></i>Phân hệ: @group.Key
+                                        </div>
+                                        <div class="row g-2">
+                                            @foreach (var perm in group)
+                                            {
+                                                var isChecked = Model.SelectedRolePermissionIds.Contains(perm.Id);
+                                                <div class="col-md-6">
+                                                    <label class="d-flex align-items-start gap-2 p-3 rounded-3 border bg-white h-100" style="cursor: pointer;">
+                                                        <input type="checkbox" name="GrantedPermissionIds" value="@perm.Id"
+                                                               class="form-check-input perm-checkbox mt-1" checked="@isChecked" />
+                                                        <div>
+                                                            <div class="fw-semibold small text-dark">@perm.Name</div>
+                                                            <div class="text-muted" style="font-size: 0.74rem;">
+                                                                <code>@perm.Code</code>
+                                                                @if (!string.IsNullOrWhiteSpace(perm.Description))
+                                                                {
+                                                                    <span> — @perm.Description</span>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </label>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- TAB 2: QUẢN LÝ VAI TRÒ (VaiTro) -->
+    @if (Model.Tab == "roles")
+    {
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">@(Model.RoleInput.Id > 0 ? "Cập nhật vai trò" : "Thêm vai trò mới")</h5>
+                            @if (Model.RoleInput.Id > 0)
+                            {
+                                <a asp-page="/Admin/Roles" asp-route-tab="roles" class="btn btn-sm btn-outline-secondary rounded-pill">Hủy sửa</a>
+                            }
+                        </div>
+
+                        <form method="post" asp-page-handler="SaveRole">
+                            <input type="hidden" asp-for="RoleInput.Id" />
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mã vai trò *</label>
+                                <input asp-for="RoleInput.Code" class="form-control text-uppercase" placeholder="vd: SUPERVISOR" required readonly="@Model.RoleInput.IsSystem" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Tên vai trò *</label>
+                                <input asp-for="RoleInput.Name" class="form-control" placeholder="vd: Giám sát tầng" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mô tả</label>
+                                <textarea asp-for="RoleInput.Description" class="form-control" rows="3" placeholder="Mô tả phạm vi công việc của vai trò..."></textarea>
+                            </div>
+                            <div class="form-check form-switch mb-4">
+                                <input asp-for="RoleInput.IsActive" class="form-check-input" />
+                                <label asp-for="RoleInput.IsActive" class="form-check-label small fw-semibold">Đang kích hoạt</label>
+                            </div>
+                            <button type="submit" class="btn btn-dark text-warning w-100 fw-semibold rounded-3">
+                                <i class="bi bi-save me-1"></i>@(Model.RoleInput.Id > 0 ? "Cập nhật vai trò" : "Thêm vai trò")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Mã / Tên vai trò</th>
+                                        <th>Số quyền</th>
+                                        <th>Tài khoản</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var role in Model.Roles)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold text-dark">
+                                                    @role.Name
+                                                    @if (role.IsSystem)
+                                                    {
+                                                        <span class="badge bg-dark text-warning ms-1" style="font-size: 0.65rem;">Hệ thống</span>
+                                                    }
+                                                </div>
+                                                <div class="text-muted"><code>@role.Code</code> — @role.Description</div>
+                                            </td>
+                                            <td>
+                                                <a asp-page="/Admin/Roles" asp-route-tab="matrix" asp-route-selectedRoleId="@role.Id" class="badge bg-primary-subtle text-primary text-decoration-none rounded-pill px-2 py-1">
+                                                    @role.RolePermissions.Count quyền
+                                                </a>
+                                            </td>
+                                            <td>@role.Accounts.Count</td>
+                                            <td>
+                                                <span class="badge @(role.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary") rounded-pill">
+                                                    @(role.IsActive ? "Hoạt động" : "Ngưng")
+                                                </span>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <a asp-page="/Admin/Roles" asp-route-tab="roles" asp-route-editRoleId="@role.Id" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                @if (!role.IsSystem)
+                                                {
+                                                    <form method="post" asp-page-handler="DeleteRole" class="d-inline" onsubmit="return confirm('Xóa vai trò @role.Name?');">
+                                                        <input type="hidden" name="id" value="@role.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                                    </form>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- TAB 3: DANH MỤC QUYỀN (Quyen) -->
+    @if (Model.Tab == "permissions")
+    {
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">@(Model.PermissionInput.Id > 0 ? "Cập nhật quyền" : "Thêm quyền mới")</h5>
+                            @if (Model.PermissionInput.Id > 0)
+                            {
+                                <a asp-page="/Admin/Roles" asp-route-tab="permissions" class="btn btn-sm btn-outline-secondary rounded-pill">Hủy sửa</a>
+                            }
+                        </div>
+
+                        <form method="post" asp-page-handler="SavePermission">
+                            <input type="hidden" asp-for="PermissionInput.Id" />
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mã quyền *</label>
+                                <input asp-for="PermissionInput.Code" class="form-control text-uppercase" placeholder="vd: PROMOTION_MANAGE" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Tên quyền *</label>
+                                <input asp-for="PermissionInput.Name" class="form-control" placeholder="vd: Quản lý khuyến mãi" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Phân hệ *</label>
+                                <select asp-for="PermissionInput.Module" class="form-select">
+                                    <option value="Hệ thống">Hệ thống</option>
+                                    <option value="Nhân sự">Nhân sự</option>
+                                    <option value="Phòng">Phòng</option>
+                                    <option value="Vận hành">Vận hành</option>
+                                    <option value="Dịch vụ">Dịch vụ</option>
+                                    <option value="Tài chính">Tài chính</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mô tả</label>
+                                <textarea asp-for="PermissionInput.Description" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="form-check form-switch mb-4">
+                                <input asp-for="PermissionInput.IsActive" class="form-check-input" />
+                                <label asp-for="PermissionInput.IsActive" class="form-check-label small fw-semibold">Đang kích hoạt</label>
+                            </div>
+                            <button type="submit" class="btn btn-dark text-warning w-100 fw-semibold rounded-3">
+                                <i class="bi bi-save me-1"></i>@(Model.PermissionInput.Id > 0 ? "Cập nhật quyền" : "Thêm quyền")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Phân hệ</th>
+                                        <th>Mã quyền & Tên</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var perm in Model.Permissions)
+                                    {
+                                        <tr>
+                                            <td><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill">@perm.Module</span></td>
+                                            <td>
+                                                <div class="fw-bold text-dark">@perm.Name</div>
+                                                <div class="text-muted"><code>@perm.Code</code> @if (!string.IsNullOrWhiteSpace(perm.Description)) { <span>— @perm.Description</span> }</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge @(perm.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary") rounded-pill">
+                                                    @(perm.IsActive ? "Hoạt động" : "Tắt")
+                                                </span>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <a asp-page="/Admin/Roles" asp-route-tab="permissions" asp-route-editPermissionId="@perm.Id" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <form method="post" asp-page-handler="DeletePermission" class="d-inline" onsubmit="return confirm('Xóa quyền @perm.Code?');">
+                                                    <input type="hidden" name="id" value="@perm.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function toggleAllPerms(state) {
+            document.querySelectorAll('.perm-checkbox').forEach(cb => cb.checked = state);
+        }
+    </script>
+}

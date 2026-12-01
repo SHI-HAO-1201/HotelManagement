@@ -1,4 +1,292 @@
 ﻿@page
 @model HotelManagement.Pages.Admin.AccountsModel
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+}
 
-<h1>Accounts</h1>
+<div class="container-fluid px-0">
+    <!-- Banner -->
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">HỆ THỐNG & BẢO MẬT</span>
+                <h2 class="fw-bold mb-1">Quản lý tài khoản đăng nhập (TaiKhoan)</h2>
+                <p class="text-white-50 small mb-0">
+                    Cấp phát tài khoản cho nhân viên, phân vai trò truy cập, khóa/mở khóa và đặt lại mật khẩu an toàn trên cơ sở dữ liệu SQL Server.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex justify-content-lg-end gap-2 flex-wrap">
+                <a asp-page="/Admin/Roles" class="btn btn-outline-warning btn-sm fw-semibold rounded-pill px-3">
+                    <i class="bi bi-shield-lock me-1"></i>Vai trò & quyền
+                </a>
+                <a asp-page="/Admin/Employees" class="btn btn-warning btn-sm fw-semibold rounded-pill px-3 text-dark">
+                    <i class="bi bi-person-workspace me-1"></i>Nhân viên
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Message"] is string msg)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@msg
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 4 KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Tổng tài khoản</div>
+                <div class="fs-3 fw-bold text-dark">@Model.TotalAccounts</div>
+                <div class="small text-muted">Trong bảng TaiKhoan</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Đang hoạt động</div>
+                <div class="fs-3 fw-bold text-success">@Model.ActiveAccounts</div>
+                <div class="small text-muted">Được phép đăng nhập</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Đang tạm khóa</div>
+                <div class="fs-3 fw-bold text-danger">@Model.LockedAccounts</div>
+                <div class="small text-muted">Tài khoản bị vô hiệu hóa</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Gắn hồ sơ nhân viên</div>
+                <div class="fs-3 fw-bold text-primary">@Model.LinkedEmployeeAccounts</div>
+                <div class="small text-muted">Liên kết bảng NhanVien</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Cột trái: Form thêm / sửa tài khoản -->
+        <div class="col-lg-4">
+            <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-person-plus text-warning me-2"></i>@(Model.Input.Id > 0 ? "Cập nhật tài khoản" : "Tạo tài khoản mới")
+                        </h5>
+                        @if (Model.Input.Id > 0)
+                        {
+                            <a asp-page="/Admin/Accounts" class="btn btn-sm btn-outline-secondary rounded-pill">Hủy sửa</a>
+                        }
+                    </div>
+
+                    <form method="post" asp-page-handler="Save">
+                        <input type="hidden" asp-for="Input.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tên đăng nhập *</label>
+                            <input asp-for="Input.Username" class="form-control" placeholder="vd: letan02" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">
+                                @(Model.Input.Id > 0 ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu khởi tạo *")
+                            </label>
+                            @if (Model.Input.Id == 0)
+                            {
+                                <input asp-for="Input.Password" type="password" class="form-control" placeholder="Tối thiểu 6 ký tự" required minlength="6" />
+                            }
+                            else
+                            {
+                                <input asp-for="Input.Password" type="password" class="form-control" placeholder="Để trống nếu không đổi" />
+                            }
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tên hiển thị *</label>
+                            <input asp-for="Input.DisplayName" class="form-control" placeholder="Họ tên người dùng" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Email</label>
+                            <input asp-for="Input.Email" type="email" class="form-control" placeholder="email@aureliagrand.vn" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Vai trò (VaiTro) *</label>
+                            <select asp-for="Input.RoleId" class="form-select" required>
+                                <option value="">-- Chọn vai trò --</option>
+                                @foreach (var role in Model.Roles)
+                                {
+                                    <option value="@role.Id">@role.Name (@role.Code)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Liên kết nhân viên (NhanVien)</label>
+                            <select asp-for="Input.EmployeeId" class="form-select">
+                                <option value="">-- Không gắn nhân viên --</option>
+                                @foreach (var emp in Model.AvailableEmployees)
+                                {
+                                    <option value="@emp.Id">@emp.EmployeeCode - @emp.FullName (@emp.Department)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-check form-switch mb-4">
+                            <input asp-for="Input.IsActive" class="form-check-input" />
+                            <label asp-for="Input.IsActive" class="form-check-label small fw-semibold">Cho phép hoạt động</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-dark w-100 rounded-3 fw-semibold text-warning">
+                            <i class="bi bi-save me-2"></i>@(Model.Input.Id > 0 ? "Lưu thay đổi" : "Tạo tài khoản")
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.Input.Id > 0)
+            {
+                <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-key text-warning me-2"></i>Đặt lại mật khẩu nhanh</h6>
+                        <form method="post" asp-page-handler="ResetPassword">
+                            <input type="hidden" asp-for="ResetInput.AccountId" value="@Model.Input.Id" />
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Mật khẩu mới *</label>
+                                <input asp-for="ResetInput.NewPassword" type="password" class="form-control" placeholder="Tối thiểu 6 ký tự" required minlength="6" />
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger w-100 btn-sm rounded-3 fw-semibold">
+                                <i class="bi bi-arrow-repeat me-1"></i>Đặt lại mật khẩu
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Cột phải: Bộ lọc & bảng danh sách tài khoản -->
+        <div class="col-lg-8">
+            <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                <div class="card-body p-4">
+                    <form method="get" class="row g-2 mb-3">
+                        <div class="col-md-5">
+                            <input name="Search" value="@Model.Search" class="form-control form-control-sm" placeholder="Tìm username, tên, email, mã NV..." />
+                        </div>
+                        <div class="col-md-3">
+                            <select name="FilterRoleId" class="form-select form-select-sm">
+                                <option value="">Tất cả vai trò</option>
+                                @foreach (var role in Model.Roles)
+                                {
+                                    <option value="@role.Id" selected="@(Model.FilterRoleId == role.Id)">@role.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select name="FilterStatus" class="form-select form-select-sm">
+                                <option value="">Trạng thái</option>
+                                <option value="active" selected="@(Model.FilterStatus == "active")">Hoạt động</option>
+                                <option value="locked" selected="@(Model.FilterStatus == "locked")">Đã khóa</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex gap-1">
+                            <button type="submit" class="btn btn-dark btn-sm w-100">Lọc</button>
+                            <a asp-page="/Admin/Accounts" class="btn btn-outline-secondary btn-sm" title="Xóa lọc"><i class="bi bi-x-lg"></i></a>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th>Tài khoản</th>
+                                    <th>Vai trò</th>
+                                    <th>Nhân viên</th>
+                                    <th>Trạng thái</th>
+                                    <th>Đăng nhập cuối</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody class="small">
+                                @foreach (var acc in Model.Accounts)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold text-dark">@acc.Username</div>
+                                            <div class="text-muted">@acc.DisplayName</div>
+                                            @if (!string.IsNullOrWhiteSpace(acc.Email))
+                                            {
+                                                <div class="text-muted" style="font-size: 0.75rem;">@acc.Email</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge @(acc.Role?.Code == "ADMIN" ? "bg-dark text-warning" : "bg-warning-subtle text-warning-emphasis border border-warning-subtle") rounded-pill px-2 py-1">
+                                                @(acc.Role?.Name ?? "Chưa gán")
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (acc.Employee != null)
+                                            {
+                                                <span class="fw-semibold">@acc.Employee.EmployeeCode</span>
+                                                <div class="text-muted" style="font-size: 0.75rem;">@acc.Employee.Department</div>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted fst-italic">Tài khoản hệ thống</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (acc.IsActive)
+                                            {
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Hoạt động</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Đã khóa</span>
+                                            }
+                                        </td>
+                                        <td class="text-muted">
+                                            @(acc.LastLoginAt.HasValue ? acc.LastLoginAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Chưa đăng nhập")
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <a asp-page="/Admin/Accounts" asp-route-editId="@acc.Id" class="btn btn-sm btn-outline-primary" title="Sửa">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <form method="post" asp-page-handler="ToggleStatus" class="d-inline">
+                                                <input type="hidden" name="id" value="@acc.Id" />
+                                                <button type="submit" class="btn btn-sm @(acc.IsActive ? "btn-outline-warning" : "btn-outline-success")" title="@(acc.IsActive ? "Khóa tài khoản" : "Mở khóa")">
+                                                    <i class="bi @(acc.IsActive ? "bi-lock" : "bi-unlock")"></i>
+                                                </button>
+                                            </form>
+                                            <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('Xác nhận xóa tài khoản @acc.Username?');">
+                                                <input type="hidden" name="id" value="@acc.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (Model.Accounts.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Không tìm thấy tài khoản nào phù hợp.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

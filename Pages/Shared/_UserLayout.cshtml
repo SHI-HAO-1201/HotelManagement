@@ -67,10 +67,25 @@
                         </li>
                     </ul>
 
-                    <div class="ms-lg-auto d-flex align-items-center">
-                        <a asp-page="/Admin/Login" class="btn-login-right">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
-                        </a>
+                    <div class="ms-lg-auto d-flex align-items-center gap-2">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var displayName = User.FindFirst("display_name")?.Value ?? User.Identity.Name;
+                            <a asp-page="/Admin/Index" class="btn-login-right">
+                                <i class="bi bi-speedometer2 me-1"></i>Quản trị (@displayName)
+                            </a>
+                            <form method="post" asp-page="/Admin/Login" asp-page-handler="Logout" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-page="/Admin/Login" class="btn-login-right">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
+                            </a>
+                        }
                     </div>
                 </div>
             </div>

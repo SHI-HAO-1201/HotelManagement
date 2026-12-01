@@ -1,4 +1,294 @@
 ﻿@page
 @model HotelManagement.Pages.Admin.EmployeesModel
+@{
+    ViewData["Title"] = "Quản lý nhân viên";
+}
 
-<h1>Employees</h1>
+<div class="container-fluid px-0">
+    <!-- Banner -->
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">QUẢN LÝ NHÂN SỰ</span>
+                <h2 class="fw-bold mb-1">Hồ sơ nhân viên khách sạn (NhanVien)</h2>
+                <p class="text-white-50 small mb-0">
+                    Quản lý thông tin nhân sự các bộ phận (Ban Giám đốc, Lễ tân, Buồng phòng, Kế toán, Dịch vụ), theo dõi trạng thái làm việc và liên kết tài khoản hệ thống.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a asp-page="/Admin/Accounts" class="btn btn-warning btn-sm fw-semibold rounded-pill px-4 text-dark">
+                    <i class="bi bi-person-lock me-1"></i>Quản lý tài khoản
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Message"] is string msg)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@msg
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@err
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 4 KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Tổng nhân viên</div>
+                <div class="fs-3 fw-bold text-dark">@Model.TotalEmployees</div>
+                <div class="small text-muted">Trong bảng NhanVien</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Đang làm việc</div>
+                <div class="fs-3 fw-bold text-success">@Model.ActiveEmployees</div>
+                <div class="small text-muted">Nhân sự hoạt động</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Tạm nghỉ / Nghỉ việc</div>
+                <div class="fs-3 fw-bold text-secondary">@Model.InactiveEmployees</div>
+                <div class="small text-muted">Cần cập nhật nhân sự</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Đã cấp tài khoản</div>
+                <div class="fs-3 fw-bold text-primary">@Model.EmployeesWithAccount / @Model.TotalEmployees</div>
+                <div class="small text-muted">Liên kết bảng TaiKhoan</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Cột trái: Form thêm / sửa nhân viên -->
+        <div class="col-lg-4">
+            <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-person-badge text-warning me-2"></i>@(Model.Input.Id > 0 ? "Cập nhật nhân viên" : "Thêm nhân viên mới")
+                        </h5>
+                        @if (Model.Input.Id > 0)
+                        {
+                            <a asp-page="/Admin/Employees" class="btn btn-sm btn-outline-secondary rounded-pill">Hủy sửa</a>
+                        }
+                    </div>
+
+                    <form method="post" asp-page-handler="Save">
+                        <input type="hidden" asp-for="Input.Id" />
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-5">
+                                <label class="form-label small fw-semibold">Mã nhân viên</label>
+                                <input asp-for="Input.EmployeeCode" class="form-control text-uppercase" placeholder="Tự động NV..." />
+                            </div>
+                            <div class="col-7">
+                                <label class="form-label small fw-semibold">Giới tính</label>
+                                <select asp-for="Input.Gender" class="form-select">
+                                    <option value="Nam">Nam</option>
+                                    <option value="Nữ">Nữ</option>
+                                    <option value="Khác">Khác</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Họ và tên *</label>
+                            <input asp-for="Input.FullName" class="form-control" placeholder="Nguyễn Văn A" required />
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Điện thoại *</label>
+                                <input asp-for="Input.Phone" class="form-control" placeholder="090xxxxxxx" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">CCCD / CMND</label>
+                                <input asp-for="Input.IdentityNumber" class="form-control" placeholder="079..." />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Email công việc</label>
+                            <input asp-for="Input.Email" type="email" class="form-control" placeholder="ten@aureliagrand.vn" />
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Phòng ban *</label>
+                                <select asp-for="Input.Department" class="form-select" required>
+                                    @foreach (var dept in Model.Departments)
+                                    {
+                                        <option value="@dept">@dept</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Chức vụ *</label>
+                                <input asp-for="Input.Position" class="form-control" placeholder="Lễ tân, Kế toán..." required />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Ngày sinh</label>
+                                <input asp-for="Input.DateOfBirth" type="date" class="form-control" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Ngày vào làm</label>
+                                <input asp-for="Input.HireDate" type="date" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Trạng thái làm việc</label>
+                            <select asp-for="Input.Status" class="form-select">
+                                <option value="Active">Đang làm việc</option>
+                                <option value="OnLeave">Tạm nghỉ phép</option>
+                                <option value="Resigned">Đã nghỉ việc</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Địa chỉ</label>
+                            <input asp-for="Input.Address" class="form-control" placeholder="Quận/Huyện, Tỉnh/TP" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold">Ghi chú</label>
+                            <textarea asp-for="Input.Note" class="form-control" rows="2" placeholder="Ca trực, chuyên môn..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-dark text-warning w-100 fw-semibold rounded-3">
+                            <i class="bi bi-save me-2"></i>@(Model.Input.Id > 0 ? "Lưu thay đổi" : "Thêm nhân viên")
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Bộ lọc & bảng danh sách nhân viên -->
+        <div class="col-lg-8">
+            <div class="card border-0 rounded-4 shadow-sm" style="border: 1.5px solid #d8d1c5 !important;">
+                <div class="card-body p-4">
+                    <form method="get" class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <input name="Search" value="@Model.Search" class="form-control form-control-sm" placeholder="Tìm mã NV, tên, SĐT, chức vụ..." />
+                        </div>
+                        <div class="col-md-4">
+                            <select name="FilterDepartment" class="form-select form-select-sm">
+                                <option value="">Tất cả phòng ban</option>
+                                @foreach (var dept in Model.Departments)
+                                {
+                                    <option value="@dept" selected="@(Model.FilterDepartment == dept)">@dept</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select name="FilterStatus" class="form-select form-select-sm">
+                                <option value="">Trạng thái</option>
+                                <option value="Active" selected="@(Model.FilterStatus == "Active")">Đang làm</option>
+                                <option value="OnLeave" selected="@(Model.FilterStatus == "OnLeave")">Tạm nghỉ</option>
+                                <option value="Resigned" selected="@(Model.FilterStatus == "Resigned")">Nghỉ việc</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex gap-1">
+                            <button type="submit" class="btn btn-dark btn-sm w-100">Lọc</button>
+                            <a asp-page="/Admin/Employees" class="btn btn-outline-secondary btn-sm" title="Xóa lọc"><i class="bi bi-x-lg"></i></a>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nhân viên</th>
+                                    <th>Phòng ban / Chức vụ</th>
+                                    <th>Liên hệ</th>
+                                    <th>Tài khoản</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var emp in Model.Employees)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-dark text-warning mb-1">@emp.EmployeeCode</span>
+                                            <div class="fw-bold text-dark">@emp.FullName</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;">
+                                                @emp.Gender @(emp.DateOfBirth.HasValue ? $"• {emp.DateOfBirth.Value:dd/MM/yyyy}" : "")
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold text-dark">@emp.Department</div>
+                                            <div class="text-muted">@emp.Position</div>
+                                            <div class="text-muted" style="font-size: 0.72rem;">Vào làm: @emp.HireDate.ToString("dd/MM/yyyy")</div>
+                                        </td>
+                                        <td>
+                                            <div><i class="bi bi-telephone text-muted me-1"></i>@emp.Phone</div>
+                                            @if (!string.IsNullOrWhiteSpace(emp.Email))
+                                            {
+                                                <div class="text-muted" style="font-size: 0.75rem;">@emp.Email</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (emp.Account != null)
+                                            {
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
+                                                    <i class="bi bi-person-check me-1"></i>@emp.Account.Username
+                                                </span>
+                                                <div class="text-muted" style="font-size: 0.72rem;">@emp.Account.Role?.Name</div>
+                                            }
+                                            else
+                                            {
+                                                <a asp-page="/Admin/Accounts" asp-route-createForEmployeeId="@emp.Id"
+                                                   class="btn btn-sm btn-outline-warning text-dark py-0 px-2 rounded-pill" style="font-size: 0.74rem;">
+                                                    <i class="bi bi-plus-circle me-1"></i>Cấp TK
+                                                </a>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge @(emp.Status == "Active" ? "bg-success-subtle text-success border border-success-subtle" : emp.Status == "OnLeave" ? "bg-warning-subtle text-warning-emphasis border border-warning-subtle" : "bg-secondary-subtle text-secondary") rounded-pill">
+                                                @(emp.Status switch { "Active" => "Đang làm việc", "OnLeave" => "Tạm nghỉ", _ => "Nghỉ việc" })
+                                            </span>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <a asp-page="/Admin/Employees" asp-route-editId="@emp.Id" class="btn btn-sm btn-outline-primary" title="Sửa">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('Xác nhận xóa nhân viên @emp.FullName?');">
+                                                <input type="hidden" name="id" value="@emp.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (Model.Employees.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Không có nhân viên nào phù hợp bộ lọc.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
