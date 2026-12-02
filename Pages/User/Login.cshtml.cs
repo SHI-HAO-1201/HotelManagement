@@ -21,11 +21,9 @@ public class LoginModel(AuthService authService) : PageModel
 
     public IActionResult OnGet()
     {
-        if (User.Identity?.IsAuthenticated == true)
+        if (User.Identity?.IsAuthenticated == true && !User.HasPermission(PermissionConstants.DashboardView))
         {
-            return User.HasPermission(PermissionConstants.DashboardView)
-                ? RedirectToPage("/Admin/Index")
-                : RedirectToPage("/User/Index");
+            return RedirectToPage("/User/Index");
         }
         return Page();
     }
@@ -42,6 +40,14 @@ public class LoginModel(AuthService authService) : PageModel
             return Page();
         }
 
+        // Chỉ cho phép tài khoản khách hàng (CUSTOMER) đăng nhập tại trang User
+        if (principal.HasPermission(PermissionConstants.DashboardView) ||
+            !string.Equals(account.Role?.Code, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
+        {
+            ErrorMessage = "Trang này chỉ dành cho tài khoản khách hàng. Tài khoản quản trị/nhân viên không được phép đăng nhập tại đây.";
+            return Page();
+        }
+
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             principal,
@@ -51,15 +57,14 @@ public class LoginModel(AuthService authService) : PageModel
                 ExpiresUtc = Input.RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : DateTimeOffset.UtcNow.AddHours(8)
             });
 
-        var isStaff = principal.HasPermission(PermissionConstants.DashboardView);
-
-        if (!string.IsNullOrWhiteSpace(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
+        if (!string.IsNullOrWhiteSpace(ReturnUrl) &&
+            Url.IsLocalUrl(ReturnUrl) &&
+            !ReturnUrl.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase))
         {
-            if (isStaff || !ReturnUrl.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase))
-                return LocalRedirect(ReturnUrl);
+            return LocalRedirect(ReturnUrl);
         }
 
-        return isStaff ? RedirectToPage("/Admin/Index") : RedirectToPage("/User/Index");
+        return RedirectToPage("/User/Index");
     }
 
     public async Task<IActionResult> OnPostLogoutAsync()
