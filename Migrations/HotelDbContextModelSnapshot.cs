@@ -33,6 +33,9 @@ namespace HotelManagement.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -65,6 +68,10 @@ namespace HotelManagement.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique()
+                        .HasFilter("[CustomerId] IS NOT NULL");
 
                     b.HasIndex("EmployeeId")
                         .IsUnique()
@@ -881,8 +888,87 @@ namespace HotelManagement.Migrations
                     b.ToTable("KhachLuuTru");
                 });
 
+            modelBuilder.Entity("HotelManagement.Models.SupportRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BookingCode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CurrentCheckIn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CurrentCheckOut")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("CustomerPhone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("HandledBy")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("RequestedCheckIn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RequestedCheckOut")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("StaffReply")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("BookingId");
+
+                    b.ToTable("YeuCauHoTro");
+                });
+
             modelBuilder.Entity("HotelManagement.Models.Account", b =>
                 {
+                    b.HasOne("HotelManagement.Models.Customer", "Customer")
+                        .WithOne()
+                        .HasForeignKey("HotelManagement.Models.Account", "CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("HotelManagement.Models.Employee", "Employee")
                         .WithOne("Account")
                         .HasForeignKey("HotelManagement.Models.Account", "EmployeeId")
@@ -893,6 +979,8 @@ namespace HotelManagement.Migrations
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Customer");
 
                     b.Navigation("Employee");
 
@@ -1023,6 +1111,25 @@ namespace HotelManagement.Migrations
                         .HasForeignKey("StayId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("HotelManagement.Models.SupportRequest", b =>
+                {
+                    b.HasOne("HotelManagement.Models.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelManagement.Models.Booking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Booking");
                 });
 
             modelBuilder.Entity("HotelManagement.Models.Booking", b =>
