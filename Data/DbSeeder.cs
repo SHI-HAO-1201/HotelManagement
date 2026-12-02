@@ -40,7 +40,8 @@ public static class DbSeeder
             new() { Code = "MANAGER", Name = "Quản lý khách sạn", Description = "Điều hành chung các bộ phận phòng, đặt phòng, lưu trú, nhân sự và xem báo cáo.", IsSystem = true, IsActive = true },
             new() { Code = "RECEPTIONIST", Name = "Lễ tân", Description = "Tiếp nhận đặt phòng, làm thủ tục nhận/trả phòng và ghi nhận dịch vụ cho khách.", IsSystem = false, IsActive = true },
             new() { Code = "ACCOUNTANT", Name = "Kế toán", Description = "Theo dõi hóa đơn, thanh toán, đối soát doanh thu và báo cáo tài chính.", IsSystem = false, IsActive = true },
-            new() { Code = "HOUSEKEEPING", Name = "Buồng phòng & Bảo trì", Description = "Theo dõi tình trạng phòng, dọn dẹp và lập phiếu bảo trì trang thiết bị.", IsSystem = false, IsActive = true }
+            new() { Code = "HOUSEKEEPING", Name = "Buồng phòng & Bảo trì", Description = "Theo dõi tình trạng phòng, dọn dẹp và lập phiếu bảo trì trang thiết bị.", IsSystem = false, IsActive = true },
+            new() { Code = "CUSTOMER", Name = "Khách hàng", Description = "Tài khoản khách hàng để đặt phòng, tra cứu kỳ lưu trú, hóa đơn và gửi đánh giá.", IsSystem = true, IsActive = true }
         };
 
         foreach (var role in seedRoles)

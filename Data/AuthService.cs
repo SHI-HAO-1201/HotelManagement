@@ -29,6 +29,7 @@ public class AuthService(HotelDbContext db)
 
         var account = await db.Accounts
             .Include(a => a.Employee)
+            .Include(a => a.Customer)
             .Include(a => a.Role!)
                 .ThenInclude(r => r.RolePermissions)
                     .ThenInclude(rp => rp.Permission)
@@ -38,12 +39,109 @@ public class AuthService(HotelDbContext db)
             return (null, null, "Tên đăng nhập hoặc mật khẩu không chính xác.");
 
         if (!account.IsActive)
-            return (null, null, "Tài khoản này đang bị khóa. Vui lòng liên hệ quản trị viên.");
+            return (null, null, "Tài khoản này đang bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.");
 
         if (account.Role == null || !account.Role.IsActive)
             return (null, null, "Vai trò của tài khoản hiện đang bị vô hiệu hóa.");
 
         account.LastLoginAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        var principal = BuildPrincipal(account);
+        return (account, principal, null);
+    }
+
+    public async Task<(Account? Account, ClaimsPrincipal? Principal, string? Error)> RegisterCustomerAsync(
+        string username,
+        string password,
+        string fullName,
+        string phone,
+        string? email,
+        string? identityNumber)
+    {
+        var normalizedUsername = (username ?? string.Empty).Trim();
+        var cleanName = (fullName ?? string.Empty).Trim();
+        var cleanPhone = (phone ?? string.Empty).Trim();
+        var cleanEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+        var cleanIdentity = string.IsNullOrWhiteSpace(identityNumber) ? null : identityNumber.Trim();
+
+        if (normalizedUsername.Length < 3)
+            return (null, null, "Tên đăng nhập phải có ít nhất 3 ký tự.");
+
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+            return (null, null, "Mật khẩu phải có ít nhất 6 ký tự.");
+
+        if (string.IsNullOrWhiteSpace(cleanName) || string.IsNullOrWhiteSpace(cleanPhone))
+            return (null, null, "Vui lòng nhập đầy đủ họ tên và số điện thoại.");
+
+        if (await db.Accounts.AnyAsync(a => a.Username.ToLower() == normalizedUsername.ToLower()))
+            return (null, null, $"Tên đăng nhập '{normalizedUsername}' đã tồn tại.");
+
+        var customerRole = await db.Roles
+            .Include(r => r.RolePermissions)
+                .ThenInclude(rp => rp.Permission)
+            .FirstOrDefaultAsync(r => r.Code == "CUSTOMER");
+
+        if (customerRole == null)
+        {
+            customerRole = new Role
+            {
+                Code = "CUSTOMER",
+                Name = "Khách hàng",
+                Description = "Tài khoản khách hàng để đặt phòng, tra cứu kỳ lưu trú, hóa đơn và gửi đánh giá.",
+                IsSystem = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            db.Roles.Add(customerRole);
+            await db.SaveChangesAsync();
+        }
+
+        var existingCustomer = await db.Customers.FirstOrDefaultAsync(c =>
+            c.Phone == cleanPhone ||
+            (cleanEmail != null && c.Email != null && c.Email.ToLower() == cleanEmail.ToLower()));
+
+        if (existingCustomer != null)
+        {
+            var customerHasAccount = await db.Accounts.AnyAsync(a => a.CustomerId == existingCustomer.Id);
+            if (customerHasAccount)
+                return (null, null, "Số điện thoại hoặc email này đã được đăng ký tài khoản.");
+
+            existingCustomer.FullName = cleanName;
+            existingCustomer.Phone = cleanPhone;
+            existingCustomer.Email = cleanEmail ?? existingCustomer.Email;
+            existingCustomer.IdentityNumber = cleanIdentity ?? existingCustomer.IdentityNumber;
+        }
+        else
+        {
+            existingCustomer = new Customer
+            {
+                FullName = cleanName,
+                Phone = cleanPhone,
+                Email = cleanEmail,
+                IdentityNumber = cleanIdentity,
+                CreatedAt = DateTime.UtcNow
+            };
+            db.Customers.Add(existingCustomer);
+            await db.SaveChangesAsync();
+        }
+
+        var account = new Account
+        {
+            Username = normalizedUsername,
+            DisplayName = cleanName,
+            Email = cleanEmail,
+            RoleId = customerRole.Id,
+            Role = customerRole,
+            CustomerId = existingCustomer.Id,
+            Customer = existingCustomer,
+            IsActive = true,
+            LastLoginAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
+        };
+        account.PasswordHash = HashPassword(account, password);
+
+        db.Accounts.Add(account);
         await db.SaveChangesAsync();
 
         var principal = BuildPrincipal(account);
@@ -58,9 +156,10 @@ public class AuthService(HotelDbContext db)
             new(ClaimTypes.Name, account.Username),
             new("display_name", account.DisplayName),
             new(ClaimTypes.Email, account.Email ?? ""),
-            new(ClaimTypes.Role, account.Role?.Code ?? "STAFF"),
-            new("role_name", account.Role?.Name ?? "Nhân viên"),
-            new("employee_code", account.Employee?.EmployeeCode ?? "")
+            new(ClaimTypes.Role, account.Role?.Code ?? "CUSTOMER"),
+            new("role_name", account.Role?.Name ?? "Khách hàng"),
+            new("employee_code", account.Employee?.EmployeeCode ?? ""),
+            new("customer_phone", account.Customer?.Phone ?? "")
         };
 
         var permissions = account.Role?.RolePermissions

@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿@using HotelManagement.Data
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
@@ -71,18 +72,30 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             var displayName = User.FindFirst("display_name")?.Value ?? User.Identity.Name;
-                            <a asp-page="/Admin/Index" class="btn-login-right">
-                                <i class="bi bi-speedometer2 me-1"></i>Quản trị (@displayName)
-                            </a>
-                            <form method="post" asp-page="/Admin/Login" asp-page-handler="Logout" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3">
-                                    <i class="bi bi-box-arrow-right"></i>
+                            if (User.HasPermission(PermissionConstants.DashboardView))
+                            {
+                                <a asp-page="/Admin/Index" class="btn-login-right">
+                                    <i class="bi bi-speedometer2 me-1"></i>Quản trị (@displayName)
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-page="/User/Profile" class="btn btn-outline-warning btn-sm rounded-pill px-3 text-decoration-none">
+                                    <i class="bi bi-person-circle me-1"></i>@displayName
+                                </a>
+                            }
+                            <form method="post" asp-page="/User/Login" asp-page-handler="Logout" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3" title="Đăng xuất">
+                                    <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
                                 </button>
                             </form>
                         }
                         else
                         {
-                            <a asp-page="/Admin/Login" class="btn-login-right">
+                            <a asp-page="/User/Register" class="btn btn-outline-warning btn-sm rounded-pill px-3">
+                                <i class="bi bi-person-plus me-1"></i>Đăng ký
+                            </a>
+                            <a asp-page="/User/Login" class="btn-login-right">
                                 <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
                             </a>
                         }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using HotelManagement.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -24,7 +25,19 @@ public class BookRoomModel(BookingStore store, HotelDbContext db) : PageModel
         if (RoomNumber is null) return RedirectToPage("/User/Rooms");
         NormalizeDates();
         await LoadSelectedRoomAsync();
-        return SelectedRoom is null ? NotFound() : Page();
+        if (SelectedRoom is null) return NotFound();
+
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            if (string.IsNullOrWhiteSpace(Input.FullName))
+                Input.FullName = User.FindFirstValue("display_name") ?? "";
+            if (string.IsNullOrWhiteSpace(Input.Phone))
+                Input.Phone = User.FindFirstValue("customer_phone") ?? "";
+            if (string.IsNullOrWhiteSpace(Input.Email))
+                Input.Email = User.FindFirstValue(ClaimTypes.Email);
+        }
+
+        return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
