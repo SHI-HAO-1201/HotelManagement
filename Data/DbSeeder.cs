@@ -366,7 +366,9 @@ public static class DbSeeder
                         item.Name = itemData.Name;
                 }
 
-                if (item is null && isNewRoom)
+                // Also repair inventory for rooms created by an earlier seed version.
+                // The lookup above keeps this idempotent and avoids duplicate assets.
+                if (item is null)
                 {
                     targetRoom.InventoryItems.Add(new RoomInventoryAsset
                     {

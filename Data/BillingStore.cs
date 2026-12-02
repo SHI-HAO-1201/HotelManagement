@@ -364,7 +364,7 @@ public class BillingStore
                 .ToList();
 
             var filteredPayments = _payments
-                .Where(p => p.PaidAt.ToLocalTime() >= start && p.PaidAt.ToLocalTime() <= end)
+                .Where(p => p.Status == "Completed" && p.PaidAt.ToLocalTime() >= start && p.PaidAt.ToLocalTime() <= end)
                 .ToList();
 
             var daily = filtered
@@ -389,7 +389,7 @@ public class BillingStore
                 TotalRoomRevenue: filtered.Sum(i => i.RoomCharge),
                 TotalServiceRevenue: filtered.Sum(i => i.ServiceCharge),
                 TotalRevenue: filtered.Sum(i => i.TotalAmount),
-                TotalCollected: filtered.Sum(i => i.PaidAmount),
+                TotalCollected: filteredPayments.Sum(payment => payment.Amount),
                 TotalOutstanding: filtered.Sum(i => i.RemainingAmount),
                 DailyRevenue: daily,
                 PaymentMethods: byMethod
@@ -620,4 +620,3 @@ public record BillingSummaryDto(
     decimal TotalOutstanding,
     List<DailyRevenuePoint> DailyRevenue,
     List<PaymentMethodPoint> PaymentMethods);
-

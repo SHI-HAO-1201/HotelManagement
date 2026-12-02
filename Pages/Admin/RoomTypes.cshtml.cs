@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.Admin;
 
-public class RoomTypesModel(HotelDbContext db) : PageModel
+public class RoomTypesModel(HotelDbContext db, BookingStore bookingStore, RoomMaintenanceStore maintenanceStore) : PageModel
 {
     public List<RoomTypeRecord> RoomTypes { get; set; } = new();
 
@@ -19,7 +19,10 @@ public class RoomTypesModel(HotelDbContext db) : PageModel
     public async Task OnGetAsync()
     {
         var activeCodes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).Select(type => type.Code).ToListAsync();
-        RoomTypes = BuildDefaultRoomTypes().Where(type => activeCodes.Contains(type.Code)).ToList();
+        var unavailableRooms = bookingStore.GetUnavailableRoomNumbers(DateTime.Today, DateTime.Today.AddDays(1));
+        unavailableRooms.UnionWith(maintenanceStore.GetRoomNumbers());
+        unavailableRooms.UnionWith(bookingStore.GetRoomNumbersUnderMaintenance());
+        RoomTypes = BuildDefaultRoomTypes(unavailableRooms).Where(type => activeCodes.Contains(type.Code)).ToList();
     }
 
     public IActionResult OnPostSave(
@@ -36,7 +39,10 @@ public class RoomTypesModel(HotelDbContext db) : PageModel
         int totalRooms,
         string highlightsText)
     {
-        var list = BuildDefaultRoomTypes();
+        var unavailableRooms = bookingStore.GetUnavailableRoomNumbers(DateTime.Today, DateTime.Today.AddDays(1));
+        unavailableRooms.UnionWith(maintenanceStore.GetRoomNumbers());
+        unavailableRooms.UnionWith(bookingStore.GetRoomNumbersUnderMaintenance());
+        var list = BuildDefaultRoomTypes(unavailableRooms);
         var existing = list.FirstOrDefault(x => x.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
 
         var parsedHighlights = (highlightsText ?? "")
@@ -102,7 +108,7 @@ public class RoomTypesModel(HotelDbContext db) : PageModel
         StatusMessage = $"Đã ẩn hạng phòng {roomType.Name}. Các phòng và vật dụng liên quan vẫn được giữ nguyên.";
         return RedirectToPage();
     }
-    public static List<RoomTypeRecord> BuildDefaultRoomTypes()
+    public static List<RoomTypeRecord> BuildDefaultRoomTypes(HashSet<int>? unavailableRoomNumbers = null)
     {
         var categories = HotelRoomCatalog.GetHotelRooms();
         var allRooms = HotelRoomCatalog.GetIndividualHotelRooms();
@@ -110,6 +116,11 @@ public class RoomTypesModel(HotelDbContext db) : PageModel
         return categories.Select(category =>
         {
             var rooms = allRooms.Where(room => room.Code == category.Code).ToList();
+            if (unavailableRoomNumbers is not null)
+            {
+                foreach (var room in rooms)
+                    room.IsAvailable = !unavailableRoomNumbers.Contains(int.Parse(room.RoomNumber));
+            }
             var configurations = rooms
                 .GroupBy(room => new { room.CapacityText, room.MaxGuests, room.BedConfig })
                 .Select(group =>

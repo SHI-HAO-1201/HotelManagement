@@ -224,10 +224,17 @@ public class StayServiceStore
         return db.Stays.AsNoTracking().Where(s => s.Status == "CheckedIn").Select(s => s.RoomNumber).ToHashSet();
     }
 
+    public HashSet<int> GetRoomNumbersUnderMaintenance() => _bookingStore.GetRoomNumbersUnderMaintenance();
+
     public List<PendingBookingCheckIn> GetPendingCheckInBookings()
     {
-        var bookings = _bookingStore.Bookings.Where(b => b.Status == "Confirmed").OrderBy(b => b.CheckIn).ToList();
-        bookings = bookings.Where(b => b.CheckIn.Date <= DateTime.Today && b.CheckOut.Date > DateTime.Today).ToList();
+        // Keep every non-cancelled reservation visible to the stay team. Previously this
+        // only returned confirmed bookings arriving today, making pending/future bookings
+        // look as if they had disappeared from the booking-to-stay flow.
+        var bookings = _bookingStore.Bookings
+            .Where(b => b.Status != "Cancelled")
+            .OrderBy(b => b.CheckIn)
+            .ToList();
         using var db = _dbFactory.CreateDbContext();
         var checkedInRooms = db.Stays.AsNoTracking().Where(s => s.BookingId.HasValue)
             .Select(s => new { BookingId = s.BookingId!.Value, s.RoomNumber }).ToList()
@@ -249,6 +256,9 @@ public class StayServiceStore
         if (booking.CheckIn.Date > DateTime.Today || booking.CheckOut.Date <= DateTime.Today)
         { error = "Chỉ nhận phòng trong khoảng ngày lưu trú của đơn đặt phòng."; return new(); }
         var targets = roomNumber.HasValue ? booking.Details.Where(d => d.RoomNumber == roomNumber.Value).ToList() : booking.Details.ToList();
+        var roomsUnderMaintenance = _bookingStore.GetRoomNumbersUnderMaintenance();
+        if (targets.Any(detail => roomsUnderMaintenance.Contains(detail.RoomNumber)))
+        { error = "Phòng đang bảo trì, không thể nhận khách vào lưu trú."; return new(); }
         if (targets.Count == 0) { error = "Không tìm thấy phòng phù hợp trong đơn đặt phòng."; return new(); }
 
         using var db = _dbFactory.CreateDbContext();
@@ -297,6 +307,8 @@ public class StayServiceStore
         if (string.IsNullOrWhiteSpace(identityNumber)) { error = "Vui lòng nhập CCCD/CMND hoặc hộ chiếu khi nhận phòng."; return null; }
         if (expectedCheckOut.Date <= DateTime.Today) { error = "Ngày trả phòng dự kiến phải sau hôm nay."; return null; }
         var room = HotelRoomCatalog.GetIndividualHotelRooms().FirstOrDefault(r => int.TryParse(r.RoomNumber, out var n) && n == roomNumber);
+        if (_bookingStore.GetRoomNumbersUnderMaintenance().Contains(roomNumber))
+        { error = $"Phòng {roomNumber} đang bảo trì, vui lòng chọn phòng khác."; return null; }
         if (room == null) { error = "Số phòng không tồn tại trong hệ thống."; return null; }
 
         using var db = _dbFactory.CreateDbContext();
@@ -475,4 +487,16 @@ public class StayServiceStore
     };
 }
 
-public record PendingBookingCheckIn(Booking Booking, List<BookingDetail> RemainingRooms);
+public record PendingBookingCheckIn(Booking Booking, List<BookingDetail> RemainingRooms)
+{
+    public bool CanCheckIn => Booking.Status == "Confirmed" &&
+        Booking.CheckIn.Date <= DateTime.Today && Booking.CheckOut.Date > DateTime.Today;
+    public string WorkflowStatus => Booking.Status switch
+    {
+        "Pending" => "Chờ xác nhận đặt phòng",
+        "Confirmed" when Booking.CheckIn.Date > DateTime.Today => "Đã xác nhận · Chưa đến ngày nhận",
+        "Confirmed" when Booking.CheckOut.Date <= DateTime.Today => "Đã quá ngày lưu trú",
+        "Confirmed" => "Sẵn sàng nhận phòng",
+        _ => Booking.Status
+    };
+}

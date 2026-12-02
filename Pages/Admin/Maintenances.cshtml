@@ -39,7 +39,7 @@
                     <h2 class="h5 fw-bold mb-1">Phòng @Model.SelectedRoom.RoomNumber · @Model.SelectedRoom.Name</h2>
                     <div class="small text-muted">Tầng @Model.SelectedRoom.Floor · @Model.SelectedRoom.AreaSqm m² · Sức chứa @Model.SelectedRoom.MaxGuests khách</div>
                 </div>
-                <span class="badge @(Model.ItemsNeedingMaintenance > 0 ? "bg-warning text-dark" : "bg-success") rounded-pill px-3 py-2">@Model.ItemsNeedingMaintenance mục cần bảo trì</span>
+                <span class="badge @(Model.ItemsNeedingMaintenance > 0 ? "bg-warning text-dark" : "bg-success") rounded-pill px-3 py-2">@Model.ItemsNeedingMaintenance mục đang bảo dưỡng</span>
             </div>
             <div class="card-body">
                 @foreach (var group in Model.SelectedRoom.InventoryItems.GroupBy(item => item.Category))
@@ -58,7 +58,7 @@
                                 }
                             </colgroup>
                             <thead class="table-light">
-                                <tr><th class="text-start">Vật dụng / thiết bị</th><th class="text-end text-nowrap">Định mức</th><th class="text-center">Cần bảo trì</th>@if (Model.CanUpdateMaintenance){<th class="text-end">Thao tác</th>}</tr>
+                                <tr><th class="text-start">Vật dụng / thiết bị</th><th class="text-end text-nowrap">Định mức</th><th class="text-center">Cần bảo trì</th>@if (Model.CanUpdateMaintenance){<th class="text-center text-nowrap">Thao tác</th>}</tr>
                             </thead>
                             <tbody>
                                 @foreach (var item in group)
@@ -67,16 +67,27 @@
                                     <tr>
                                         <td>@item.Name</td>
                                         <td class="text-end text-nowrap fw-semibold">@item.Quantity @item.Unit</td>
-                                        <td class="text-center"><span class="badge @(needsMaintenance ? "bg-warning text-dark" : "bg-success-subtle text-success") rounded-pill">@(needsMaintenance ? "Cần bảo trì" : "Bình thường")</span></td>
+                                        <td class="text-center"><span class="badge @(needsMaintenance ? "bg-warning text-dark" : "bg-success-subtle text-success") rounded-pill px-3 py-2">@(needsMaintenance ? "Bảo dưỡng" : "Bình thường")</span></td>
                                         @if (Model.CanUpdateMaintenance)
                                         {
-                                            <td class="text-end">
+                                            <td class="text-center">
                                                 <form method="post" asp-page-handler="SetItemMaintenance" class="d-inline">
                                                     <input type="hidden" name="roomNumber" value="@Model.SelectedRoom.RoomNumber" />
+                                                    <input type="hidden" name="assetId" value="@item.AssetId" />
                                                     <input type="hidden" name="category" value="@item.Category" />
                                                     <input type="hidden" name="itemName" value="@item.Name" />
-                                                    <input type="hidden" name="needsMaintenance" value="@(!needsMaintenance)" />
-                                                    <button type="submit" class="btn btn-sm @(needsMaintenance ? "btn-outline-success" : "btn-outline-warning")">@(needsMaintenance ? "Đã xử lý" : "Đánh dấu cần bảo trì")</button>
+                                                    @if (needsMaintenance)
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-success fw-semibold rounded-pill px-3 py-2 text-nowrap">
+                                                            <i class="bi bi-check2-circle me-1"></i>Bảo trì xong
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold rounded-pill px-3 py-2 text-nowrap">
+                                                            <i class="bi bi-tools me-1"></i>Báo bảo trì
+                                                        </button>
+                                                    }
                                                 </form>
                                             </td>
                                         }
