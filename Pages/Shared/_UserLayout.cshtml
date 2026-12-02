@@ -56,39 +56,56 @@
                                 <i class="bi bi-people me-1"></i>Khách lưu trú
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentPage.EndsWith("/Billing") ? "active" : "")" asp-page="/User/Billing">
-                                <i class="bi bi-receipt me-1"></i>Hóa đơn
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentPage.EndsWith("/Review") ? "active" : "")" asp-page="/User/Review">
-                                <i class="bi bi-star me-1"></i>Đánh giá
-                            </a>
-                        </li>
                     </ul>
 
                     <div class="ms-lg-auto d-flex align-items-center gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             var displayName = User.FindFirst("display_name")?.Value ?? User.Identity.Name;
-                            if (User.HasPermission(PermissionConstants.DashboardView))
-                            {
-                                <a asp-page="/Admin/Index" class="btn-login-right">
-                                    <i class="bi bi-speedometer2 me-1"></i>Quản trị (@displayName)
-                                </a>
-                            }
-                            else
-                            {
-                                <a asp-page="/User/Profile" class="btn btn-outline-warning btn-sm rounded-pill px-3 text-decoration-none">
-                                    <i class="bi bi-person-circle me-1"></i>@displayName
-                                </a>
-                            }
-                            <form method="post" asp-page="/User/Login" asp-page-handler="Logout" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3" title="Đăng xuất">
-                                    <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
+                            <div class="dropdown">
+                                <button class="btn btn-outline-warning btn-sm rounded-pill px-3 dropdown-toggle d-inline-flex align-items-center gap-1"
+                                        type="button"
+                                        id="userAccountDropdown"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false">
+                                    <i class="bi bi-person-circle"></i>
+                                    <span>@displayName</span>
                                 </button>
-                            </form>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 mt-2" aria-labelledby="userAccountDropdown" style="min-width: 220px;">
+                                    <li>
+                                        <a class="dropdown-item py-2 @(currentPage.EndsWith("/Profile") ? "active" : "")" asp-page="/User/Profile">
+                                            <i class="bi bi-person-vcard text-warning me-2"></i>Thông tin hồ sơ
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item py-2 @(currentPage.EndsWith("/Billing") ? "active" : "")" asp-page="/User/Billing">
+                                            <i class="bi bi-receipt text-warning me-2"></i>Hóa đơn
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item py-2 @(currentPage.EndsWith("/Review") ? "active" : "")" asp-page="/User/Review">
+                                            <i class="bi bi-star text-warning me-2"></i>Đánh giá
+                                        </a>
+                                    </li>
+                                    @if (User.HasPermission(PermissionConstants.DashboardView))
+                                    {
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li>
+                                            <a class="dropdown-item py-2 fw-semibold" asp-page="/Admin/Index">
+                                                <i class="bi bi-speedometer2 text-primary me-2"></i>Trang quản trị
+                                            </a>
+                                        </li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form method="post" asp-page="/User/Login" asp-page-handler="Logout" class="m-0">
+                                            <button type="submit" class="dropdown-item py-2 text-danger">
+                                                <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
                         }
                         else
                         {
@@ -124,7 +141,7 @@
                         <li><a asp-page="/User/Rooms" class="footer-link">Danh sách phòng trống</a></li>
                         <li><a asp-page="/User/BookRoom" class="footer-link">Đặt phòng trực tuyến</a></li>
                         <li><a asp-page="/User/MyStay" class="footer-link">Tra cứu kỳ lưu trú</a></li>
-                        <li><a asp-page="/User/Billing" class="footer-link">Hóa đơn & Thanh toán</a></li>
+                        <li><a asp-page="/User/Guests" class="footer-link">Đăng ký khách lưu trú</a></li>
                     </ul>
                 </div>
                 <div class="col-md-4">

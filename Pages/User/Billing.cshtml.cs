@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HotelManagement.Data;
 using HotelManagement.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +13,29 @@ public class BillingModel(BillingStore billingStore) : PageModel
 
     public List<Invoice> Results { get; private set; } = new();
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
-        Results = string.IsNullOrWhiteSpace(Query)
-            ? billingStore.GetInvoices().Take(3).ToList()
-            : billingStore.GetInvoices(query: Query);
+        if (User.Identity?.IsAuthenticated != true)
+            return RedirectToPage("/User/Login", new { returnUrl = "/User/Billing" });
+
+        if (!string.IsNullOrWhiteSpace(Query))
+        {
+            Results = billingStore.GetInvoices(query: Query);
+            return Page();
+        }
+
+        if (User.HasPermission(PermissionConstants.DashboardView))
+        {
+            Results = billingStore.GetInvoices().Take(5).ToList();
+        }
+        else
+        {
+            var phone = User.FindFirstValue("customer_phone")?.Trim();
+            Results = !string.IsNullOrWhiteSpace(phone)
+                ? billingStore.GetInvoices(query: phone)
+                : new List<Invoice>();
+        }
+
+        return Page();
     }
 }
