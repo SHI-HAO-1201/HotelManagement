@@ -29,7 +29,7 @@
                             {
                                 <div class="small text-warning mt-1">Giá tăng @Model.SelectedRoom.PriceIncreasePercent?.ToString("0.##")% · @Model.SelectedRoom.PriceAdjustmentReason</div>
                             }
-                            <span class="badge @(Model.SelectedRoom.IsAvailable ? "bg-success" : "bg-danger")">@(Model.SelectedRoom.IsAvailable ? "Còn trống" : "Đã có người đặt")</span>
+                            <span class="badge @(Model.SelectedRoom.IsUnderMaintenance ? "bg-warning text-dark" : Model.SelectedRoom.IsAvailable ? "bg-success" : "bg-danger")">@(Model.SelectedRoom.IsUnderMaintenance ? "Đang bảo trì" : Model.SelectedRoom.IsAvailable ? "Còn trống" : "Đã có người đặt")</span>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6"><div class="border rounded p-2 h-100"><small class="text-muted d-block">Sức chứa</small><strong>@Model.SelectedRoom.MaxGuests khách</strong></div></div>
@@ -70,7 +70,8 @@
                         <div><small class="text-muted d-block">Phòng @Model.SelectedRoom.RoomNumber · @Model.Nights đêm</small><strong>Tạm tính: @Model.EstimatedTotal.ToString("N0")đ</strong></div>
                         <button class="btn btn-warning btn-lg fw-semibold" disabled="@(!Model.SelectedRoom.IsAvailable || Model.SuccessMessage is not null)">Gửi yêu cầu đặt phòng <i class="bi bi-arrow-right ms-1"></i></button>
                     </div>
-                    @if (!Model.SelectedRoom.IsAvailable) { <p class="text-danger small mt-3 mb-0">Phòng đã có yêu cầu đặt trong khoảng ngày này. Vui lòng quay lại danh sách và chọn phòng khác hoặc đổi ngày.</p> }
+                    @if (Model.SelectedRoom.IsUnderMaintenance) { <p class="text-warning-emphasis small mt-3 mb-0"><i class="bi bi-tools me-1"></i>Phòng đang bảo trì, hiện chưa thể đặt.</p> }
+                    else if (!Model.SelectedRoom.IsAvailable) { <p class="text-danger small mt-3 mb-0">Phòng đã có yêu cầu đặt trong khoảng ngày này. Vui lòng quay lại danh sách và chọn phòng khác hoặc đổi ngày.</p> }
                 </form>
             </div>
         </div>

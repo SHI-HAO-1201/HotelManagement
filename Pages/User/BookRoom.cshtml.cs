@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.User;
 
-public class BookRoomModel(BookingStore store, HotelDbContext db) : PageModel
+public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanceStore maintenanceStore) : PageModel
 {
     [BindProperty(SupportsGet = true)] public int? RoomNumber { get; set; }
     [BindProperty(SupportsGet = true)] public string? RoomCode { get; set; }
@@ -94,7 +94,9 @@ var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryIte
 
         var selectedRoomNumber = int.Parse(SelectedRoom.RoomNumber);
         var isBooked = store.GetUnavailableRoomNumbers(CheckIn, CheckOut).Contains(selectedRoomNumber);
-        SelectedRoom.IsAvailable = !isBooked;
+        SelectedRoom.IsAvailable = !isBooked && !maintenanceStore.GetRoomNumbers().Contains(selectedRoomNumber);
+        SelectedRoom.IsUnderMaintenance = store.GetRoomNumbersUnderMaintenance().Contains(selectedRoomNumber);
+        SelectedRoom.IsAvailable = SelectedRoom.IsAvailable && !SelectedRoom.IsUnderMaintenance;
         if (Guests <= 0) Guests = SelectedRoom.MaxGuests;
     }
 }

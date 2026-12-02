@@ -147,8 +147,8 @@
                                      data-room-number="@room.RoomNumber">
                                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                                         <span class="badge bg-warning text-dark fw-bold">@room.Badge</span>
-                                        <span class="badge @(room.IsAvailable ? "bg-success" : "bg-secondary")">
-                                            Tầng @room.Floor · Phòng @room.RoomNumber · @(room.IsAvailable ? "Còn trống" : "Đã đặt")
+                                        <span class="badge @(room.IsUnderMaintenance ? "bg-warning text-dark" : room.IsAvailable ? "bg-success" : "bg-secondary")">
+                                            Tầng @room.Floor · Phòng @room.RoomNumber · @(room.IsUnderMaintenance ? "Đang bảo trì" : room.IsAvailable ? "Còn trống" : "Đã đặt")
                                         </span>
                                     </div>
     
@@ -228,7 +228,13 @@
                                         </div>
 
                                         <div class="room-booking-actions d-grid gap-2">
-                                            @if (room.IsAvailable)
+                                            @if (room.IsUnderMaintenance)
+                                            {
+                                                <button type="button" class="btn btn-warning text-dark rounded-pill fw-semibold py-2" disabled>
+                                                    <i class="bi bi-tools me-1"></i>Đang bảo trì
+                                                </button>
+                                            }
+                                            else if (room.IsAvailable)
                                             {
                                                 <a asp-page="/User/BookRoom"
                                                    asp-route-roomCode="@room.Code"

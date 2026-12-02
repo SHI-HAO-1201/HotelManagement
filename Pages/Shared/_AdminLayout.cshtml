@@ -20,6 +20,13 @@
         var canEmployee = User.HasPermission(PermissionConstants.EmployeeManage);
         var canAccount = User.HasPermission(PermissionConstants.AccountManage);
         var canRole = User.HasPermission(PermissionConstants.RoleManage);
+        var canDashboard = User.HasPermission(PermissionConstants.DashboardView);
+        var canRoom = User.HasPermission(PermissionConstants.RoomManage);
+        var canBooking = User.HasPermission(PermissionConstants.BookingManage);
+        var canStay = User.HasPermission(PermissionConstants.StayManage);
+        var canService = User.HasPermission(PermissionConstants.ServiceManage);
+        var canBilling = User.HasPermission(PermissionConstants.BillingManage);
+        var canReport = User.HasPermission(PermissionConstants.ReportView);
     }
 
     <div class="d-flex flex-column flex-lg-row admin-shell">
@@ -54,72 +61,99 @@
                     </div>
                 }
 
-                <div class="admin-menu-group">Tổng quan</div>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Index") ? "active" : "")" asp-page="/Admin/Index">
-                    <i class="bi bi-speedometer2"></i><span>Bảng điều khiển</span>
-                </a>
-
-                <div class="admin-menu-group">Quản lý phòng (60 phòng)</div>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomTypes") ? "active" : "")" asp-page="/Admin/RoomTypes">
-                    <i class="bi bi-grid-1x2"></i><span>Loại phòng</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Amenities") ? "active" : "")" asp-page="/Admin/Amenities">
-                    <i class="bi bi-stars"></i><span>Tiện nghi</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomPrices") ? "active" : "")" asp-page="/Admin/RoomPrices">
-                    <i class="bi bi-tags"></i><span>Bảng giá phòng</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Rooms") ? "active" : "")" asp-page="/Admin/Rooms">
-                    <i class="bi bi-door-open"></i><span>Danh sách phòng</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Maintenances") ? "active" : "")" asp-page="/Admin/Maintenances">
-                    <i class="bi bi-tools"></i><span>Bảo trì phòng</span>
-                </a>
-
-                <div class="admin-menu-group">Vận hành & Khách hàng</div>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Bookings") ? "active" : "")" asp-page="/Admin/Bookings">
-                    <i class="bi bi-calendar2-check"></i><span>Quản lý đặt phòng</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Stays") ? "active" : "")" asp-page="/Admin/Stays">
-                    <i class="bi bi-luggage"></i><span>Quản lý lưu trú</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Customers") ? "active" : "")" asp-page="/Admin/Customers">
-                    <i class="bi bi-people"></i><span>Khách lưu trú</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Invoices") ? "active" : "")" asp-page="/Admin/Invoices">
-                    <i class="bi bi-receipt"></i><span>Hóa đơn & Doanh thu</span>
-                </a>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Reviews") ? "active" : "")" asp-page="/Admin/Reviews">
-                    <i class="bi bi-chat-square-quote"></i><span>Đánh giá khách hàng</span>
-                </a>
-
-                <div class="admin-menu-group">Dịch vụ</div>
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Services") ? "active" : "")" asp-page="/Admin/Services">
-                    <i class="bi bi-concierge-bell"></i><span>Quản lý dịch vụ</span>
-                </a>
-
-                <div class="admin-menu-group">Nhân sự & hệ thống</div>
-                @if (canEmployee)
+                @if (canDashboard)
                 {
-                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Employees") ? "active" : "")" asp-page="/Admin/Employees">
-                        <i class="bi bi-person-workspace"></i><span>Nhân viên</span>
+                    <div class="admin-menu-group">Tổng quan</div>
+                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Index") ? "active" : "")" asp-page="/Admin/Index">
+                        <i class="bi bi-speedometer2"></i><span>Bảng điều khiển</span>
                     </a>
                 }
-                @if (canAccount)
+
+                @if (canRoom)
                 {
-                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Accounts") ? "active" : "")" asp-page="/Admin/Accounts">
-                        <i class="bi bi-person-lock"></i><span>Tài khoản</span>
+                    <div class="admin-menu-group">Quản lý phòng (60 phòng)</div>
+                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomTypes") ? "active" : "")" asp-page="/Admin/RoomTypes">
+                        <i class="bi bi-grid-1x2"></i><span>Loại phòng</span>
+                    </a>
+                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Amenities") ? "active" : "")" asp-page="/Admin/Amenities">
+                        <i class="bi bi-stars"></i><span>Tiện nghi</span>
+                    </a>
+                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomPrices") ? "active" : "")" asp-page="/Admin/RoomPrices">
+                        <i class="bi bi-tags"></i><span>Bảng giá phòng</span>
+                    </a>
+                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Rooms") ? "active" : "")" asp-page="/Admin/Rooms">
+                        <i class="bi bi-door-open"></i><span>Danh sách phòng</span>
+                    </a>
+                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Maintenances") ? "active" : "")" asp-page="/Admin/Maintenances">
+                        <i class="bi bi-tools"></i><span>Bảo trì phòng</span>
                     </a>
                 }
-                @if (canRole)
+
+                @if (canBooking || canStay || canBilling)
                 {
-                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Roles") ? "active" : "")" asp-page="/Admin/Roles">
-                        <i class="bi bi-shield-lock"></i><span>Vai trò & quyền</span>
+                    <div class="admin-menu-group">Vận hành & Khách hàng</div>
+                    @if (canBooking)
+                    {
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Bookings") ? "active" : "")" asp-page="/Admin/Bookings">
+                            <i class="bi bi-calendar2-check"></i><span>Quản lý đặt phòng</span>
+                        </a>
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Customers") ? "active" : "")" asp-page="/Admin/Customers">
+                            <i class="bi bi-people"></i><span>Khách lưu trú</span>
+                        </a>
+                    }
+                    @if (canStay)
+                    {
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Stays") ? "active" : "")" asp-page="/Admin/Stays">
+                            <i class="bi bi-luggage"></i><span>Quản lý lưu trú</span>
+                        </a>
+                    }
+                    @if (canBilling)
+                    {
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Invoices") ? "active" : "")" asp-page="/Admin/Invoices">
+                            <i class="bi bi-receipt"></i><span>Hóa đơn & Doanh thu</span>
+                        </a>
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Reviews") ? "active" : "")" asp-page="/Admin/Reviews">
+                            <i class="bi bi-chat-square-quote"></i><span>Đánh giá khách hàng</span>
+                        </a>
+                    }
+                }
+
+                @if (canService)
+                {
+                    <div class="admin-menu-group">Dịch vụ</div>
+                    <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Services") ? "active" : "")" asp-page="/Admin/Services">
+                        <i class="bi bi-concierge-bell"></i><span>Quản lý dịch vụ</span>
                     </a>
                 }
-                <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Reports") ? "active" : "")" asp-page="/Admin/Reports">
-                    <i class="bi bi-file-earmark-bar-graph"></i><span>Báo cáo</span>
-                </a>
+
+                @if (canEmployee || canAccount || canRole || canReport)
+                {
+                    <div class="admin-menu-group">Nhân sự & hệ thống</div>
+                    @if (canEmployee)
+                    {
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Employees") ? "active" : "")" asp-page="/Admin/Employees">
+                            <i class="bi bi-person-workspace"></i><span>Nhân viên</span>
+                        </a>
+                    }
+                    @if (canAccount)
+                    {
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Accounts") ? "active" : "")" asp-page="/Admin/Accounts">
+                            <i class="bi bi-person-lock"></i><span>Tài khoản</span>
+                        </a>
+                    }
+                    @if (canRole)
+                    {
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Roles") ? "active" : "")" asp-page="/Admin/Roles">
+                            <i class="bi bi-shield-lock"></i><span>Vai trò & quyền</span>
+                        </a>
+                    }
+                    @if (canReport)
+                    {
+                        <a class="admin-nav-link @(currentPage.EndsWith("/Admin/Reports") ? "active" : "")" asp-page="/Admin/Reports">
+                            <i class="bi bi-file-earmark-bar-graph"></i><span>Báo cáo</span>
+                        </a>
+                    }
+                }
 
                 <div class="admin-menu-group">Hệ thống</div>
                 <a class="admin-nav-link" asp-page="/User/Index">

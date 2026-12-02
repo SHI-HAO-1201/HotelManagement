@@ -480,6 +480,7 @@ public class RoomCategoryItem
     public string RoomNumber { get; set; } = "";
     public int Floor { get; set; }
     public bool IsAvailable { get; set; }
+    public bool IsUnderMaintenance { get; set; }
     public bool IsFamilyRoom { get; set; }
     public int AreaSqm { get; set; }
     public string CapacityText { get; set; } = "";
@@ -503,4 +504,4 @@ public class RoomCategoryItem
     public List<RoomInventoryItem> InventoryItems { get; set; } = new();
 }
 
-public record RoomInventoryItem(string Category, string Name, int Quantity, string Unit, bool IsEssential = false);
+public record RoomInventoryItem(string Category, string Name, int Quantity, string Unit, bool IsEssential = false, bool NeedsMaintenance = false, int AssetId = 0);

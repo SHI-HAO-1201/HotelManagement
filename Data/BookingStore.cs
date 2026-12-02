@@ -49,19 +49,12 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
             error = null;
             if (checkIn.Date < DateTime.Today || checkOut.Date <= checkIn.Date)
             { error = "Ngày nhận phòng phải từ hôm nay và ngày trả phòng phải sau ngày nhận phòng."; return null; }
-
             var roomMap = HotelRoomCatalog.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
             if (rooms.Count == 0 || rooms.Distinct().Count() != rooms.Count || rooms.Any(id => !roomMap.ContainsKey(id)))
             { error = "Vui lòng chọn ít nhất một phòng hợp lệ."; return null; }
 
             using var db = dbFactory.CreateDbContext();
             using var transaction = db.Database.BeginTransaction(IsolationLevel.Serializable);
-            var seasonalRates = db.RoomPrices.Include(price => price.Room)
-                .Where(price => price.IsSeasonal && price.IsActive && price.EffectiveFrom <= checkIn.Date
-                    && (price.EffectiveTo == null || price.EffectiveTo >= checkIn.Date))
-                .ToList();
-            RoomPricing.ApplySeasonalRates(roomMap.Values, seasonalRates, checkIn);
-
             var conflictingRooms = db.BookingDetails
                 .Where(detail => rooms.Contains(detail.RoomNumber) && db.Bookings.Any(booking =>
                     booking.Id == detail.BookingId && booking.Status != "Cancelled" &&
@@ -133,6 +126,21 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
             .Where(stay => stay.Status == "CheckedIn" && stay.ActualCheckIn < checkOut.Date && checkIn.Date < stay.ExpectedCheckOut)
             .Select(stay => stay.RoomNumber).ToHashSet());
         return unavailable;
+    }
+
+    public HashSet<int> GetBookedRoomNumbers(DateTime checkIn, DateTime checkOut)
+        => GetUnavailableRoomNumbers(checkIn, checkOut);
+
+    public HashSet<int> GetRoomNumbersUnderMaintenance()
+    {
+        using var db = dbFactory.CreateDbContext();
+        return db.Rooms.AsNoTracking()
+            .Where(room => room.InventoryItems.Any(item => item.NeedsMaintenance))
+            .Select(room => room.RoomNumber)
+            .AsEnumerable()
+            .Select(roomNumber => int.TryParse(roomNumber, out var number) ? number : 0)
+            .Where(number => number > 0)
+            .ToHashSet();
     }
 
     public bool SetStatus(int id, string status)

@@ -151,6 +151,7 @@ public class StaysModel(StayServiceStore store) : PageModel
         PendingBookings = store.GetPendingCheckInBookings();
 
         var occupied = store.GetOccupiedRoomNumbers();
+        occupied.UnionWith(store.GetRoomNumbersUnderMaintenance());
         AvailableRooms = HotelRoomCatalog.GetIndividualHotelRooms()
             .Where(r => !occupied.Contains(int.Parse(r.RoomNumber)))
             .OrderBy(r => int.Parse(r.RoomNumber))

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.User;
 
-public class RoomsModel(BookingStore bookingStore, HotelDbContext db) : PageModel
+public class RoomsModel(BookingStore bookingStore, HotelDbContext db, RoomMaintenanceStore maintenanceStore) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public DateTime CheckIn { get; set; } = DateTime.Today;
@@ -46,6 +46,8 @@ public class RoomsModel(BookingStore bookingStore, HotelDbContext db) : PageMode
         }
 
 var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut);
+        var maintenanceRoomNumbers = maintenanceStore.GetRoomNumbers();
+        maintenanceRoomNumbers.UnionWith(bookingStore.GetRoomNumbersUnderMaintenance());
         var activeTypeCodes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).Select(type => type.Code).ToHashSetAsync();
         var allRooms = HotelRoomCatalog.GetIndividualHotelRooms().Where(room => activeTypeCodes.Contains(room.Code)).ToList();
         var seasonalRates = await db.RoomPrices.AsNoTracking().Include(price => price.Room)
@@ -56,7 +58,9 @@ var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut
         var storedRooms = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems).ToDictionaryAsync(room => room.RoomNumber);
         foreach (var room in allRooms)
         {
-            room.IsAvailable = !bookedRoomNumbers.Contains(int.Parse(room.RoomNumber));
+            var roomNumber = int.Parse(room.RoomNumber);
+            room.IsUnderMaintenance = maintenanceRoomNumbers.Contains(roomNumber);
+            room.IsAvailable = !bookedRoomNumbers.Contains(roomNumber) && !maintenanceRoomNumbers.Contains(roomNumber);
             if (storedRooms.TryGetValue(room.RoomNumber, out var storedRoom))
             {
                 room.InventoryItems = storedRoom.InventoryItems.Select(item => new RoomInventoryItem(item.Category, item.Name, item.Quantity, item.Unit, item.IsEssential)).ToList();
