@@ -55,42 +55,60 @@
         </div>
     </div>
 
-    <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
-        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-            <div>
-                <h5 class="fw-bold mb-1"><i class="bi bi-tools text-warning me-2"></i>Phòng cần bảo trì</h5>
-                <span class="small text-muted">@Model.MaintenanceRoomCount phòng · @Model.MaintenanceItems.Count thiết bị đang cần xử lý</span>
+    <section class="card border-0 rounded-4 shadow-sm mb-4 overflow-hidden" style="border:1px solid #e5d9bd !important;">
+        <div class="card-header bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-warning-emphasis" style="width:46px;height:46px;background:#fff3cd;font-size:1.25rem"><i class="bi bi-tools"></i></span>
+                <div>
+                    <h5 class="fw-bold mb-1">Phòng cần bảo trì</h5>
+                    <span class="small text-muted">@Model.MaintenanceRoomCount phòng · @Model.MaintenanceItems.Count thiết bị cần xử lý</span>
+                </div>
             </div>
-            <a asp-page="/Admin/Maintenances" class="btn btn-outline-dark rounded-pill px-3">Mở quản lý bảo trì</a>
+            <a asp-page="/Admin/Maintenances" class="btn btn-dark rounded-pill px-4"><i class="bi bi-arrow-up-right me-1"></i>Mở quản lý bảo trì</a>
         </div>
         @if (Model.MaintenanceItems.Count == 0)
         {
-            <div class="card-body text-muted">Hiện không có thiết bị nào được đánh dấu cần bảo trì.</div>
+            <div class="card-body px-4 py-4">
+                <div class="d-flex align-items-center gap-3 rounded-3 p-3" style="background:#edf7f1;color:#18794e">
+                    <i class="bi bi-check-circle-fill fs-4"></i><span>Hiện không có thiết bị nào được đánh dấu cần bảo trì.</span>
+                </div>
+            </div>
         }
         else
         {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr><th>Phòng</th><th>Tầng</th><th>Khu vực</th><th>Thiết bị cần bảo trì</th><th>Định mức</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.MaintenanceItems)
-                        {
-                            <tr>
-                                <td class="fw-semibold">@item.RoomNumber</td>
-                                <td>@item.Floor</td>
-                                <td>@item.Category</td>
-                                <td><span class="badge bg-warning-subtle text-dark">Cần xử lý</span> @item.Name</td>
-                                <td>@item.Quantity @item.Unit</td>
-                                <td class="text-end"><a asp-page="/Admin/Maintenances" asp-route-roomNumber="@item.RoomNumber" class="btn btn-sm btn-outline-dark">Xem phòng</a></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+            <div class="card-body p-4" style="background:#faf9f6">
+                <div class="row g-3">
+                    @foreach (var roomGroup in Model.MaintenanceItems.GroupBy(item => new { item.RoomNumber, item.Floor }))
+                    {
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <article class="h-100 rounded-4 border bg-white p-3" style="border-color:#ead9b3 !important;box-shadow:0 3px 12px rgba(21,32,53,.05)">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                    <div>
+                                        <div class="small text-muted">PHÒNG</div>
+                                        <h5 class="fw-bold mb-0">@roomGroup.Key.RoomNumber</h5>
+                                    </div>
+                                    <span class="badge rounded-pill px-3 py-2" style="background:#fff3cd;color:#815b00">Tầng @roomGroup.Key.Floor</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 small fw-semibold text-warning-emphasis mb-2">
+                                    <i class="bi bi-exclamation-triangle-fill"></i><span>@roomGroup.Count() thiết bị cần xử lý</span>
+                                </div>
+                                <ul class="list-unstyled mb-3">
+                                    @foreach (var item in roomGroup)
+                                    {
+                                        <li class="d-flex justify-content-between align-items-start gap-2 border-top py-2">
+                                            <span><span class="small text-muted d-block">@item.Category</span><span class="fw-semibold">@item.Name</span></span>
+                                            <span class="badge bg-light text-dark border text-nowrap">@item.Quantity @item.Unit</span>
+                                        </li>
+                                    }
+                                </ul>
+                                <a asp-page="/Admin/Maintenances" asp-route-roomNumber="@roomGroup.Key.RoomNumber" class="btn btn-outline-dark rounded-pill w-100">Xem và cập nhật phòng <i class="bi bi-arrow-right ms-1"></i></a>
+                            </article>
+                        </div>
+                    }
+                </div>
             </div>
         }
-    </div>
+    </section>
 
     <!-- Biểu đồ doanh thu (Cột / Đường) -->
     <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
