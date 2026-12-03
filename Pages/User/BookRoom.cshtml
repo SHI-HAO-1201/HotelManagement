@@ -5,26 +5,32 @@
     <a asp-page="/User/Rooms" asp-route-checkIn="@Model.CheckIn.ToString("yyyy-MM-dd")" asp-route-checkOut="@Model.CheckOut.ToString("yyyy-MM-dd")" class="text-decoration-none text-muted mb-3 d-inline-block">
         <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách phòng
     </a>
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-        <div>
-            <h1 class="fw-bold mb-1">Chi tiết phòng & đặt phòng</h1>
-            <p class="text-muted mb-0">Chọn phòng, ngày lưu trú và gửi yêu cầu đặt phòng.</p>
-        </div>
-        @if (Model.AllSelectableRooms.Count > 0)
+    <div class="mb-4">
+        <h1 class="fw-bold mb-1">Đặt phòng trực tuyến</h1>
+        <p class="text-muted mb-3">Chọn hạng phòng phù hợp, ngày lưu trú và gửi yêu cầu đặt phòng. Hệ thống sẽ tự động xếp phòng trống tương ứng.</p>
+
+        @if (Model.RoomTypeChoices.Count > 0)
         {
-            <form method="get" class="d-flex align-items-center gap-2">
-                <input type="hidden" name="CheckIn" value="@Model.CheckIn.ToString("yyyy-MM-dd")" />
-                <input type="hidden" name="CheckOut" value="@Model.CheckOut.ToString("yyyy-MM-dd")" />
-                <label class="small fw-semibold text-muted text-nowrap mb-0">Đổi phòng:</label>
-                <select name="RoomNumber" class="form-select form-select-sm" style="min-width: 240px;" onchange="this.form.submit()">
-                    @foreach (var r in Model.AllSelectableRooms)
-                    {
-                        <option value="@r.RoomNumber" selected="@(Model.RoomNumber?.ToString() == r.RoomNumber)">
-                            Phòng @r.RoomNumber - @r.Code (@(r.IsAvailable ? "Còn trống" : r.IsUnderMaintenance ? "Bảo trì" : "Đã đặt"))
-                        </option>
-                    }
-                </select>
-            </form>
+            <div class="room-type-selector-grid">
+                @foreach (var choice in Model.RoomTypeChoices)
+                {
+                    var isActive = string.Equals(Model.RoomCode, choice.Code, StringComparison.OrdinalIgnoreCase);
+                    <a asp-page="/User/BookRoom"
+                       asp-route-RoomCode="@choice.Code"
+                       asp-route-CheckIn="@Model.CheckIn.ToString("yyyy-MM-dd")"
+                       asp-route-CheckOut="@Model.CheckOut.ToString("yyyy-MM-dd")"
+                       class="room-type-pill @(isActive ? "active" : "") @(choice.AvailableCount == 0 ? "sold-out" : "")">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <span class="room-type-pill-badge">@choice.Badge</span>
+                            <span class="room-type-pill-status @(choice.AvailableCount > 0 ? "available" : "unavailable")">
+                                @(choice.AvailableCount > 0 ? $"Còn {choice.AvailableCount} phòng" : "Hết phòng")
+                            </span>
+                        </div>
+                        <div class="room-type-pill-name">@choice.Name</div>
+                        <div class="room-type-pill-price">@choice.PricePerNight.ToString("N0")đ <span>/ đêm</span></div>
+                    </a>
+                }
+            </div>
         }
     </div>
 
@@ -37,7 +43,7 @@
                     <div class="room-detail-photo @Model.SelectedRoom.VisualTheme">
                         <span class="badge bg-warning text-dark align-self-start">@Model.SelectedRoom.Badge</span>
                         <div class="room-detail-photo-caption">
-                            <div class="small text-white-50">PHÒNG @Model.SelectedRoom.RoomNumber · TẦNG @Model.SelectedRoom.Floor</div>
+                            <div class="small text-white-50">HẠNG PHÒNG @Model.SelectedRoom.Badge</div>
                             <h2 class="h3 fw-bold mt-1 mb-1">@Model.SelectedRoom.Name</h2>
                             <p class="mb-0 text-white-50">@Model.SelectedRoom.VietnameseTitle · @Model.SelectedRoom.ViewDescription</p>
                         </div>
@@ -49,7 +55,9 @@
                             {
                                 <div class="small text-warning mt-1">Giá tăng @Model.SelectedRoom.PriceIncreasePercent?.ToString("0.##")% · @Model.SelectedRoom.PriceAdjustmentReason</div>
                             }
-                            <span class="badge @(Model.SelectedRoom.IsUnderMaintenance ? "bg-warning text-dark" : Model.SelectedRoom.IsAvailable ? "bg-success" : "bg-danger")">@(Model.SelectedRoom.IsUnderMaintenance ? "Đang bảo trì" : Model.SelectedRoom.IsAvailable ? "Còn trống" : "Đã có người đặt")</span>
+                            <span class="badge @(Model.SelectedCategoryAvailableCount > 0 ? "bg-success" : "bg-danger")">
+                                @(Model.SelectedCategoryAvailableCount > 0 ? $"Còn {Model.SelectedCategoryAvailableCount} phòng trống" : "Hết phòng")
+                            </span>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6"><div class="border rounded p-2 h-100"><small class="text-muted d-block">Sức chứa</small><strong>@Model.SelectedRoom.MaxGuests khách</strong></div></div>
@@ -87,11 +95,10 @@
                         <div class="col-12"><label asp-for="Input.Note" class="form-label">Ghi chú / yêu cầu đặc biệt</label><textarea asp-for="Input.Note" class="form-control" rows="3" placeholder="Ví dụ: giờ nhận phòng dự kiến, yêu cầu thêm giường..."></textarea><span asp-validation-for="Input.Note" class="text-danger"></span></div>
                     </div>
                     <div class="border-top mt-4 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
-                        <div><small class="text-muted d-block">Phòng @Model.SelectedRoom.RoomNumber · @Model.Nights đêm</small><strong>Tạm tính: @Model.EstimatedTotal.ToString("N0")đ</strong></div>
+                        <div><small class="text-muted d-block">@Model.SelectedRoom.Name · @Model.Nights đêm</small><strong>Tạm tính: @Model.EstimatedTotal.ToString("N0")đ</strong></div>
                         <button class="btn btn-warning btn-lg fw-semibold" disabled="@(!Model.SelectedRoom.IsAvailable || Model.SuccessMessage is not null)">Gửi yêu cầu đặt phòng <i class="bi bi-arrow-right ms-1"></i></button>
                     </div>
-                    @if (Model.SelectedRoom.IsUnderMaintenance) { <p class="text-warning-emphasis small mt-3 mb-0"><i class="bi bi-tools me-1"></i>Phòng đang bảo trì, hiện chưa thể đặt.</p> }
-                    else if (!Model.SelectedRoom.IsAvailable) { <p class="text-danger small mt-3 mb-0">Phòng đã có yêu cầu đặt trong khoảng ngày này. Vui lòng quay lại danh sách và chọn phòng khác hoặc đổi ngày.</p> }
+                    @if (Model.SelectedCategoryAvailableCount == 0) { <p class="text-danger small mt-3 mb-0">Hạng phòng này đã hết phòng trống trong khoảng ngày đã chọn. Vui lòng chọn hạng phòng khác hoặc đổi ngày.</p> }
                 </form>
             </div>
         </div>
