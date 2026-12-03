@@ -99,7 +99,7 @@
 </div>
 
 <!-- Thông tin kết quả tìm kiếm -->
-<section class="container-fluid room-catalog-section pt-5 pb-3">
+<section class="container room-catalog-section pt-5 pb-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" data-reveal="up">
         <div>
             <span class="section-divider mb-1">Không gian lưu trú</span>
@@ -135,11 +135,11 @@
                 idx++;
                 var totalEstimate = room.PricePerNight * nights;
 
-                <div class="col-12 col-xxl-6" data-reveal="up" data-delay="@delay">
+                <div class="col-12 col-xl-6" data-reveal="up" data-delay="@delay">
                     <div class="room-catalog-card h-100">
                         <div class="row g-0">
                             <!-- Cột trái: Nhận diện hạng phòng -->
-                            <div class="col-lg-4 col-xxl-5">
+                            <div class="col-md-5">
                                 <div class="room-catalog-visual @room.VisualTheme h-100 room-inventory-trigger"
                                      role="button" tabindex="0" aria-haspopup="dialog"
                                      aria-label="Nhấp đúp để xem thông tin chính của phòng @room.RoomNumber"
@@ -152,10 +152,10 @@
                                         </span>
                                     </div>
     
-                                    <div class="my-4">
-                                        <i class="bi @room.IconClass fs-2 text-warning mb-2 d-block"></i>
+                                    <div class="my-2">
+                                        <i class="bi @room.IconClass fs-3 text-warning mb-1 d-block"></i>
                                         <div class="small suite-meta">@room.VietnameseTitle</div>
-                                        <h3 class="fw-bold text-white mb-1">@room.Name</h3>
+                                        <h4 class="fw-bold text-white mb-1">@room.Name</h4>
                                         <div class="small suite-meta">
                                             <i class="bi bi-layers me-1 text-warning"></i>Tầng @room.Floor • <strong>@room.AreaSqm m²</strong>
                                         </div>
@@ -169,7 +169,7 @@
                             </div>
     
                             <!-- Cột giữa: Chi tiết giường ngủ, sức chứa & tiện nghi -->
-                            <div class="room-details-column col-lg-5 col-xxl-7 p-4 d-flex flex-column gap-4 border-end-lg">
+                            <div class="room-details-column col-md-7 p-3 d-flex flex-column gap-3 border-end-lg">
                                 <div>
                                     <div class="d-flex flex-wrap gap-2 mb-3">
                                         <span class="room-spec-pill">

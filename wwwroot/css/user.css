@@ -520,9 +520,9 @@ main.page-enter {
 }
 /* ================= DANH SÁCH PHÒNG CHI TIẾT ================= */
 .room-catalog-section {
-    max-width: 2300px;
+    max-width: 1240px;
     margin-inline: auto;
-    padding-inline: clamp(1rem, 3vw, 3rem);
+    padding-inline: clamp(1rem, 2vw, 1.5rem);
 }
 
 .room-catalog-card {
@@ -543,8 +543,8 @@ main.page-enter {
 }
 
 .room-catalog-visual {
-    min-height: 360px;
-    padding: 2rem;
+    min-height: 240px;
+    padding: 1.35rem;
     color: #ffffff;
     display: flex;
     flex-direction: column;

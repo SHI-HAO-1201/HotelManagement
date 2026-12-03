@@ -16,14 +16,22 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     [BindProperty(SupportsGet = true)] public int Guests { get; set; }
     [BindProperty] public BookingInput Input { get; set; } = new();
     public RoomCategoryItem? SelectedRoom { get; private set; }
+    public List<RoomCategoryItem> AllSelectableRooms { get; private set; } = new();
     public string? SuccessMessage { get; private set; }
     public int Nights => Math.Max(1, (CheckOut.Date - CheckIn.Date).Days);
     public decimal EstimatedTotal => (SelectedRoom?.PricePerNight ?? 0) * Nights;
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (RoomNumber is null) return RedirectToPage("/User/Rooms");
         NormalizeDates();
+        await LoadSelectableRoomsAsync();
+        if (RoomNumber is null)
+        {
+            var defaultRoom = AllSelectableRooms.FirstOrDefault(r => r.IsAvailable) ?? AllSelectableRooms.FirstOrDefault();
+            if (defaultRoom is null) return RedirectToPage("/User/Rooms");
+            RoomNumber = int.Parse(defaultRoom.RoomNumber);
+            RoomCode = defaultRoom.Code;
+        }
         await LoadSelectedRoomAsync();
         if (SelectedRoom is null) return NotFound();
 
@@ -43,6 +51,7 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     public async Task<IActionResult> OnPostAsync()
     {
         NormalizeDates();
+        await LoadSelectableRoomsAsync();
         await LoadSelectedRoomAsync();
         if (SelectedRoom is null) return NotFound();
         if (!ModelState.IsValid) return Page();
@@ -65,6 +74,33 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     {
         if (CheckIn == default) CheckIn = DateTime.Today.AddDays(1);
         if (CheckOut <= CheckIn) CheckOut = CheckIn.AddDays(1);
+    }
+
+    private async Task LoadSelectableRoomsAsync()
+    {
+        var inactiveCodes = await db.RoomTypes.AsNoTracking()
+            .Where(t => !t.IsActive)
+            .Select(t => t.Code)
+            .ToListAsync();
+        var inactiveSet = inactiveCodes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var unavailable = store.GetUnavailableRoomNumbers(CheckIn, CheckOut);
+        var maintMem = maintenanceStore.GetRoomNumbers();
+        var maintDb = store.GetRoomNumbersUnderMaintenance();
+
+        var rooms = HotelRoomCatalog.GetIndividualHotelRooms()
+            .Where(r => !inactiveSet.Contains(r.Code))
+            .OrderBy(r => int.Parse(r.RoomNumber))
+            .ToList();
+
+        foreach (var r in rooms)
+        {
+            var num = int.Parse(r.RoomNumber);
+            r.IsUnderMaintenance = maintDb.Contains(num) || maintMem.Contains(num);
+            r.IsAvailable = !unavailable.Contains(num) && !r.IsUnderMaintenance;
+        }
+
+        AllSelectableRooms = rooms;
     }
 
     private async Task LoadSelectedRoomAsync()

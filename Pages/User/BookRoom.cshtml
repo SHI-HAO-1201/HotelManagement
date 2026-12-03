@@ -5,8 +5,28 @@
     <a asp-page="/User/Rooms" asp-route-checkIn="@Model.CheckIn.ToString("yyyy-MM-dd")" asp-route-checkOut="@Model.CheckOut.ToString("yyyy-MM-dd")" class="text-decoration-none text-muted mb-3 d-inline-block">
         <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách phòng
     </a>
-    <h1 class="fw-bold mb-2">Chi tiết phòng & đặt phòng</h1>
-    <p class="text-muted mb-4">Kiểm tra thông tin phòng đã chọn, chọn ngày lưu trú và gửi yêu cầu đặt phòng.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Chi tiết phòng & đặt phòng</h1>
+            <p class="text-muted mb-0">Chọn phòng, ngày lưu trú và gửi yêu cầu đặt phòng.</p>
+        </div>
+        @if (Model.AllSelectableRooms.Count > 0)
+        {
+            <form method="get" class="d-flex align-items-center gap-2">
+                <input type="hidden" name="CheckIn" value="@Model.CheckIn.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="CheckOut" value="@Model.CheckOut.ToString("yyyy-MM-dd")" />
+                <label class="small fw-semibold text-muted text-nowrap mb-0">Đổi phòng:</label>
+                <select name="RoomNumber" class="form-select form-select-sm" style="min-width: 240px;" onchange="this.form.submit()">
+                    @foreach (var r in Model.AllSelectableRooms)
+                    {
+                        <option value="@r.RoomNumber" selected="@(Model.RoomNumber?.ToString() == r.RoomNumber)">
+                            Phòng @r.RoomNumber - @r.Code (@(r.IsAvailable ? "Còn trống" : r.IsUnderMaintenance ? "Bảo trì" : "Đã đặt"))
+                        </option>
+                    }
+                </select>
+            </form>
+        }
+    </div>
 
     @if (Model.SelectedRoom is not null)
     {
