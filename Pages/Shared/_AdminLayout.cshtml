@@ -71,7 +71,7 @@
 
                 @if (canRoom)
                 {
-                    <div class="admin-menu-group">Quản lý phòng (60 phòng)</div>
+                    <div class="admin-menu-group">Quản lý phòng</div>
                     <a class="admin-nav-link @(currentPage.EndsWith("/Admin/RoomTypes") ? "active" : "")" asp-page="/Admin/RoomTypes">
                         <i class="bi bi-grid-1x2"></i><span>Loại phòng</span>
                     </a>
@@ -167,9 +167,6 @@
             <header class="admin-topbar d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="fw-semibold text-dark">@ViewData["Title"]</div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2 d-none d-xl-inline-flex align-items-center">
-                        <i class="bi bi-building me-1"></i>Aurelia Grand • 8 Tầng / 60 Phòng
-                    </span>
                     <a asp-page="/User/Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
                         <i class="bi bi-globe me-1"></i>Trang khách
                     </a>
