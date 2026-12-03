@@ -8,11 +8,13 @@ public class StayServiceStore
 {
     private readonly IDbContextFactory<HotelDbContext> _dbFactory;
     private readonly BookingStore _bookingStore;
+    private readonly RoomMaintenanceStore _roomMaintenanceStore;
 
-    public StayServiceStore(IDbContextFactory<HotelDbContext> dbFactory, BookingStore bookingStore)
+    public StayServiceStore(IDbContextFactory<HotelDbContext> dbFactory, BookingStore bookingStore, RoomMaintenanceStore roomMaintenanceStore)
     {
         _dbFactory = dbFactory;
         _bookingStore = bookingStore;
+        _roomMaintenanceStore = roomMaintenanceStore;
         EnsureSeedData();
     }
 
@@ -239,11 +241,15 @@ public class StayServiceStore
         var checkedInRooms = db.Stays.AsNoTracking().Where(s => s.BookingId.HasValue)
             .Select(s => new { BookingId = s.BookingId!.Value, s.RoomNumber }).ToList()
             .GroupBy(x => x.BookingId).ToDictionary(g => g.Key, g => g.Select(x => x.RoomNumber).ToHashSet());
+        var occupiedRooms = db.Stays.AsNoTracking().Where(s => s.Status == "CheckedIn")
+            .Select(s => s.RoomNumber).ToHashSet();
+        var roomsUnderMaintenance = _bookingStore.GetRoomNumbersUnderMaintenance();
+        roomsUnderMaintenance.UnionWith(_roomMaintenanceStore.GetRoomNumbers());
         return bookings.Select(booking =>
         {
             var checkedIn = checkedInRooms.GetValueOrDefault(booking.Id) ?? new HashSet<int>();
             var remaining = booking.Details.Where(d => !checkedIn.Contains(d.RoomNumber)).ToList();
-            return remaining.Count == 0 ? null : new PendingBookingCheckIn(booking, remaining);
+            return remaining.Count == 0 ? null : new PendingBookingCheckIn(booking, remaining, occupiedRooms, roomsUnderMaintenance);
         }).Where(x => x != null).Cast<PendingBookingCheckIn>().ToList();
     }
 
@@ -487,15 +493,20 @@ public class StayServiceStore
     };
 }
 
-public record PendingBookingCheckIn(Booking Booking, List<BookingDetail> RemainingRooms)
+public record PendingBookingCheckIn(Booking Booking, List<BookingDetail> RemainingRooms,
+    HashSet<int> OccupiedRoomNumbers, HashSet<int> MaintenanceRoomNumbers)
 {
+    public bool IsRoomOccupied(int roomNumber) => OccupiedRoomNumbers.Contains(roomNumber);
+    public bool IsRoomUnderMaintenance(int roomNumber) => MaintenanceRoomNumbers.Contains(roomNumber);
+    public bool HasUnavailableRooms => RemainingRooms.Any(room => IsRoomOccupied(room.RoomNumber) || IsRoomUnderMaintenance(room.RoomNumber));
     public bool CanCheckIn => Booking.Status == "Confirmed" &&
-        Booking.CheckIn.Date <= DateTime.Today && Booking.CheckOut.Date > DateTime.Today;
+        Booking.CheckIn.Date <= DateTime.Today && Booking.CheckOut.Date > DateTime.Today && !HasUnavailableRooms;
     public string WorkflowStatus => Booking.Status switch
     {
         "Pending" => "Chờ xác nhận đặt phòng",
         "Confirmed" when Booking.CheckIn.Date > DateTime.Today => "Đã xác nhận · Chưa đến ngày nhận",
         "Confirmed" when Booking.CheckOut.Date <= DateTime.Today => "Đã quá ngày lưu trú",
+        "Confirmed" when HasUnavailableRooms => "Chờ phòng trống / hoàn tất dọn phòng",
         "Confirmed" => "Sẵn sàng nhận phòng",
         _ => Booking.Status
     };
