@@ -77,10 +77,10 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             entity.HasIndex(x => x.Username).IsUnique();
             entity.HasIndex(x => x.EmployeeId)
                 .IsUnique()
-                .HasFilter("[EmployeeId] IS NOT NULL");
+                .HasFilter("\"EmployeeId\" IS NOT NULL");
             entity.HasIndex(x => x.CustomerId)
                 .IsUnique()
-                .HasFilter("[CustomerId] IS NOT NULL");
+                .HasFilter("\"CustomerId\" IS NOT NULL");
 
             entity.HasOne(x => x.Role)
                 .WithMany(r => r.Accounts)
