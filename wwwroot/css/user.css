@@ -213,9 +213,8 @@ main.page-enter {
     position: relative;
     overflow: hidden;
     background:
-        radial-gradient(circle at 82% 22%, rgba(234, 179, 8, 0.26), transparent 45%),
-        radial-gradient(circle at 12% 85%, rgba(59, 130, 246, 0.15), transparent 42%),
-        linear-gradient(125deg, #070b14 0%, #111c33 58%, #1e293b 100%);
+        linear-gradient(125deg, rgba(7, 11, 20, 0.84) 0%, rgba(17, 28, 51, 0.72) 55%, rgba(30, 41, 59, 0.65) 100%),
+        url('/images/hero-resort.jpg') center/cover no-repeat;
     color: #ffffff;
     padding: 5.5rem 0 7.8rem;
     border-bottom: 2px solid rgba(212, 175, 55, 0.4);
@@ -417,15 +416,21 @@ main.page-enter {
 }
 
 .suite-visual-1 {
-    background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+    background:
+        linear-gradient(180deg, rgba(9, 14, 26, 0.35) 0%, rgba(15, 23, 42, 0.85) 100%),
+        url('/images/room-city.jpg') center/cover no-repeat;
 }
 
 .suite-visual-2 {
-    background: linear-gradient(135deg, #18181b 0%, #92400e 100%);
+    background:
+        linear-gradient(180deg, rgba(24, 24, 27, 0.32) 0%, rgba(92, 42, 14, 0.84) 100%),
+        url('/images/room-ocean.jpg') center/cover no-repeat;
 }
 
 .suite-visual-3 {
-    background: linear-gradient(135deg, #090d16 0%, #3730a3 60%, #854d0e 100%);
+    background:
+        linear-gradient(180deg, rgba(9, 13, 22, 0.35) 0%, rgba(30, 27, 75, 0.84) 100%),
+        url('/images/hero-resort.jpg') center/cover no-repeat;
 }
 
 .suite-meta {
@@ -479,8 +484,8 @@ main.page-enter {
 
 .vip-banner {
     background:
-        radial-gradient(circle at 90% 20%, rgba(234, 179, 8, 0.22), transparent 45%),
-        linear-gradient(120deg, #0b1120, #1e293b);
+        linear-gradient(120deg, rgba(11, 17, 32, 0.88), rgba(30, 41, 59, 0.78)),
+        url('/images/hero-resort.jpg') center/cover no-repeat;
     color: #ffffff;
     border-radius: 1.3rem;
     border: 2px solid var(--hotel-gold-line);
