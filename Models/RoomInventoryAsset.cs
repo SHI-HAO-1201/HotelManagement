@@ -20,8 +20,17 @@ public class RoomInventoryAsset
     public bool IsEssential { get; set; }
 
     [Required, StringLength(30)]
+    public string Status { get; set; } = RoomInventoryStatus.Installed;
+
+    [Required, StringLength(30)]
     public string Unit { get; set; } = "";
 
     public bool NeedsMaintenance { get; set; }
     public Room? Room { get; set; }
+}
+
+public static class RoomInventoryStatus
+{
+    public const string Installed = "Đã trang bị";
+    public const string NeedsAddition = "Cần bổ sung";
 }

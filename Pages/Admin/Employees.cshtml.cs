@@ -19,9 +19,20 @@ public class EmployeesModel(HotelDbContext db) : PageModel
         "Dịch vụ & Nhà hàng",
         "An ninh & Bảo vệ"
     ];
+    public static readonly IReadOnlyDictionary<string, string[]> PositionsByDepartment = new Dictionary<string, string[]>
+    {
+        ["Ban Giám đốc"] = ["Giám đốc điều hành", "Phó giám đốc", "Trợ lý giám đốc"],
+        ["Quản lý vận hành"] = ["Trưởng phòng vận hành", "Giám sát vận hành", "Điều phối viên"],
+        ["Lễ tân"] = ["Trưởng ca lễ tân", "Nhân viên lễ tân", "Nhân viên chăm sóc khách hàng"],
+        ["Buồng phòng & Kỹ thuật"] = ["Trưởng bộ phận buồng phòng", "Nhân viên buồng phòng", "Kỹ thuật viên", "Nhân viên bảo trì"],
+        ["Kế toán"] = ["Kế toán trưởng", "Kế toán viên", "Thu ngân"],
+        ["Dịch vụ & Nhà hàng"] = ["Quản lý nhà hàng", "Nhân viên nhà hàng", "Nhân viên dịch vụ"],
+        ["An ninh & Bảo vệ"] = ["Trưởng ca an ninh", "Nhân viên an ninh", "Nhân viên bảo vệ"]
+    };
 
     public List<Employee> Employees { get; set; } = new();
     public List<string> Departments { get; set; } = new();
+    public List<PositionOption> PositionOptions { get; set; } = new();
 
     public int TotalEmployees { get; set; }
     public int ActiveEmployees { get; set; }
@@ -182,6 +193,14 @@ public class EmployeesModel(HotelDbContext db) : PageModel
             return RedirectToPage();
         }
 
+        if (employee.Status != "Hidden")
+        {
+            employee.Status = "Hidden";
+            await db.SaveChangesAsync();
+            TempData["Message"] = $"Đã ẩn hồ sơ nhân viên '{employee.FullName}'.";
+            return RedirectToPage();
+        }
+
         if (employee.Account != null)
         {
             TempData["Error"] = $"Nhân viên '{employee.FullName}' đang liên kết với tài khoản '{employee.Account.Username}'. Vui lòng gỡ liên kết hoặc xóa tài khoản trước.";
@@ -205,7 +224,7 @@ public class EmployeesModel(HotelDbContext db) : PageModel
 
         TotalEmployees = allEmployees.Count;
         ActiveEmployees = allEmployees.Count(e => e.Status == "Active");
-        InactiveEmployees = allEmployees.Count(e => e.Status != "Active");
+        InactiveEmployees = allEmployees.Count(e => e.Status != "Active" && e.Status != "Hidden");
         EmployeesWithAccount = allEmployees.Count(e => e.Account != null);
 
         Departments = DefaultDepartments
@@ -213,8 +232,12 @@ public class EmployeesModel(HotelDbContext db) : PageModel
             .Distinct()
             .OrderBy(d => d)
             .ToList();
+        PositionOptions = PositionsByDepartment.SelectMany(pair => pair.Value.Select(position => new PositionOption(pair.Key, position)))
+            .Concat(allEmployees.Select(employee => new PositionOption(employee.Department, employee.Position)))
+            .DistinctBy(option => new { option.Department, option.Name })
+            .ToList();
 
-        IEnumerable<Employee> filtered = allEmployees;
+        IEnumerable<Employee> filtered = allEmployees.Where(e => FilterStatus == "Hidden" ? e.Status == "Hidden" : e.Status != "Hidden");
         if (!string.IsNullOrWhiteSpace(Search))
         {
             var kw = Search.Trim().ToLowerInvariant();
@@ -261,4 +284,6 @@ public class EmployeesModel(HotelDbContext db) : PageModel
         [StringLength(250)] public string? Address { get; set; }
         [StringLength(400)] public string? Note { get; set; }
     }
+
+    public record PositionOption(string Department, string Name);
 }

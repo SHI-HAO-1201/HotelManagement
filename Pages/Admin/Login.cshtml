@@ -1,5 +1,4 @@
 ﻿@page
-@using HotelManagement.Data
 @model HotelManagement.Pages.Admin.LoginModel
 @{
     Layout = null;
@@ -82,18 +81,9 @@
                                 </div>
                                 @if (User.Identity?.IsAuthenticated == true)
                                 {
-                                    if (User.HasPermission(PermissionConstants.DashboardView))
-                                    {
-                                        <a asp-page="/Admin/Index" class="btn btn-outline-dark btn-sm rounded-pill">
-                                            <i class="bi bi-speedometer2 me-1"></i>Bảng điều khiển
-                                        </a>
-                                    }
-                                    else
-                                    {
-                                        <a asp-page="/User/Index" class="btn btn-outline-dark btn-sm rounded-pill">
-                                            <i class="bi bi-house-door me-1"></i>Trang chủ
-                                        </a>
-                                    }
+                                    <a asp-page="/Admin/Index" class="btn btn-outline-dark btn-sm rounded-pill">
+                                        <i class="bi bi-speedometer2 me-1"></i>Bảng điều khiển
+                                    </a>
                                 }
                             </div>
 

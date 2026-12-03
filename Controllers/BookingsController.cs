@@ -26,8 +26,10 @@ public class BookingsController(BookingStore store) : ControllerBase
     public IActionResult Create([FromBody] BookingRequest request)
     {
         var booking = store.CreateBooking(request.FullName, request.Phone, request.Email, request.CheckIn,
-            request.CheckOut, request.RoomNumbers, request.Note, out var error);
-        return booking == null ? Conflict(new { message = error }) : CreatedAtAction(nameof(GetById), new { id = booking.Id }, booking);
+            request.CheckOut, request.RoomNumbers, request.Note, out var error, out var warning);
+        if (booking == null) return Conflict(new { message = error });
+        if (!string.IsNullOrWhiteSpace(warning)) Response.Headers["X-Cleaning-Warning"] = "true";
+        return CreatedAtAction(nameof(GetById), new { id = booking.Id }, booking);
     }
 
     [HttpPatch("{id:int}/status")]

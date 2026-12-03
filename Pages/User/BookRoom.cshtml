@@ -37,6 +37,8 @@
     @if (Model.SelectedRoom is not null)
     {
         @if (Model.SuccessMessage is not null) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+        @if (TempData["CleaningWarning"] is string cleaningWarning) { <div class="alert alert-warning"><i class="bi bi-clock-history me-2"></i>@cleaningWarning</div> }
+        @if (Model.CleaningNotice is not null) { <div class="alert alert-warning"><i class="bi bi-clock-history me-2"></i>@Model.CleaningNotice</div> }
         <div class="row g-4 align-items-start">
             <div class="col-lg-5">
                 <section class="card border-0 shadow-sm overflow-hidden">

@@ -5,16 +5,24 @@
 }
 
 <div class="container-fluid px-0">
-    <!-- Header gọn -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h3 class="fw-bold mb-0">Nhận phòng & Lưu trú</h3>
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-page="/Admin/Bookings" class="btn btn-outline-dark btn-sm rounded-pill px-3">
-                <i class="bi bi-calendar2-check me-1"></i>Đơn đặt phòng
-            </a>
-            <a asp-page="/Admin/Services" class="btn btn-dark btn-sm rounded-pill px-3">
-                <i class="bi bi-concierge-bell me-1 text-warning"></i>Dịch vụ
-            </a>
+    <!-- Banner -->
+    <div class="p-4 rounded-4 text-white mb-4" style="background: linear-gradient(125deg, #090e1a 0%, #162038 100%); border: 1.5px solid #d4af37;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark fw-bold mb-2">VẬN HÀNH LƯU TRÚ</span>
+                <h2 class="fw-bold mb-1">Nhận phòng, Lưu trú & Khách đi cùng</h2>
+                <p class="text-white-50 small mb-0">
+                    Tiếp nhận check-in từ đơn đặt phòng đã xác nhận hoặc khách walk-in, quản lý danh sách khách lưu trú (KhachLuuTru) và ghi nhận dịch vụ phát sinh tại phòng.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
+                <a asp-page="/Admin/Bookings" class="btn btn-outline-warning btn-sm rounded-pill px-3">
+                    <i class="bi bi-calendar2-check me-1"></i>Đơn đặt phòng
+                </a>
+                <a asp-page="/Admin/Services" class="btn btn-warning btn-sm fw-semibold rounded-pill px-3 text-dark">
+                    <i class="bi bi-concierge-bell me-1"></i>Quản lý dịch vụ
+                </a>
+            </div>
         </div>
     </div>
 
@@ -32,6 +40,13 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
+    @if (TempData["Warning"] is string warning)
+    {
+        <div class="alert alert-warning alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-clock-history me-2"></i>@warning
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
     <!-- 4 KPI Cards -->
     <div class="row g-3 mb-4">
@@ -39,24 +54,28 @@
             <div class="admin-stat-card">
                 <div class="small text-muted">Đang lưu trú</div>
                 <div class="fs-3 fw-bold text-success">@Model.CheckedInCount phòng</div>
+                <div class="small text-muted">Trạng thái Checked-in</div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
-                <div class="small text-muted">Chưa check-in</div>
+                <div class="small text-muted">Đơn đặt chưa check-in</div>
                 <div class="fs-3 fw-bold text-warning">@Model.PendingBookings.Count đơn</div>
+                <div class="small text-muted">Đang chờ xác nhận hoặc đến ngày nhận</div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
-                <div class="small text-muted">Khách lưu trú</div>
+                <div class="small text-muted">Khách đang lưu trú</div>
                 <div class="fs-3 fw-bold text-dark">@Model.ActiveGuestCount khách</div>
+                <div class="small text-muted">Đã khai báo CCCD/Hộ chiếu</div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
-                <div class="small text-muted">Dịch vụ phát sinh</div>
+                <div class="small text-muted">Dịch vụ phát sinh (đang ở)</div>
                 <div class="fs-3 fw-bold text-primary">@Model.ActiveServiceRevenue.ToString("N0")đ</div>
+                <div class="small text-muted">Chưa bao gồm tiền phòng</div>
             </div>
         </div>
     </div>
@@ -111,7 +130,7 @@
                                                 @item.Booking.CheckIn.ToString("dd/MM") – @item.Booking.CheckOut.ToString("dd/MM/yyyy")
                                             </td>
                                             <td>
-                                                <span class="badge @(item.CanCheckIn ? "bg-success" : item.HasUnavailableRooms ? "bg-warning text-dark" : item.Booking.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">
+                                                <span class="badge @(item.CanCheckIn ? "bg-success" : item.HasUnavailableRooms || item.Booking.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">
                                                     @item.WorkflowStatus
                                                 </span>
                                             </td>
@@ -120,8 +139,9 @@
                                                 {
                                                     var isOccupied = item.IsRoomOccupied(r.RoomNumber);
                                                     var isUnderMaintenance = item.IsRoomUnderMaintenance(r.RoomNumber);
-                                                    <span class="badge @(isOccupied ? "bg-danger-subtle text-danger" : isUnderMaintenance ? "bg-warning-subtle text-dark" : "bg-dark-subtle text-dark") me-1">
-                                                        P.@r.RoomNumber (@r.RoomType)@(isOccupied ? " · Đang có khách" : isUnderMaintenance ? " · Đang dọn/bảo trì" : "")
+                                                    var isCleaning = item.IsRoomCleaning(r.RoomNumber);
+                                                    <span class="badge @(isOccupied ? "bg-danger-subtle text-danger" : isUnderMaintenance ? "bg-warning-subtle text-dark" : isCleaning ? "bg-info-subtle text-info-emphasis" : "bg-dark-subtle text-dark") me-1">
+                                                        P.@r.RoomNumber (@r.RoomType)@(isOccupied ? " · Đang có khách" : isUnderMaintenance ? " · Bảo trì" : isCleaning ? " · Đang dọn" : "")
                                                     </span>
                                                 }
                                             </td>
@@ -130,7 +150,7 @@
                                                 {
                                                     <form method="post" asp-page-handler="CheckInBooking" class="d-flex justify-content-end gap-1">
                                                         <input type="hidden" name="bookingId" value="@item.Booking.Id" />
-                                                        <input type="text" name="primaryIdentityNumber" class="form-control form-control-sm" style="max-width: 135px;" placeholder="CCCD/Hộ chiếu" />
+                                                        <input type="text" name="primaryIdentityNumber" class="form-control form-control-sm" style="max-width: 155px;" placeholder="CCCD/Hộ chiếu *" required />
                                                         <button class="btn btn-sm btn-warning fw-semibold text-dark text-nowrap">
                                                             <i class="bi bi-box-arrow-in-right me-1"></i>Nhận phòng
                                                         </button>
@@ -272,6 +292,14 @@
                                     @if (stay.ActualCheckOut.HasValue)
                                     {
                                         <div class="text-muted">Trả: @stay.ActualCheckOut.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                        @if (stay.CleaningUntil > DateTime.UtcNow)
+                                        {
+                                            <div class="text-info-emphasis">Đang dọn · xong khoảng @stay.CleaningUntil.Value.ToLocalTime().ToString("HH:mm")</div>
+                                        }
+                                        else if (stay.CleaningUntil.HasValue)
+                                        {
+                                            <div class="text-success">Đã dọn xong</div>
+                                        }
                                     }
                                     else
                                     {
@@ -296,7 +324,7 @@
                                     }
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <a asp-page="/Admin/Stays" asp-route-stayId="@stay.Id" asp-route-statusFilter="@Model.StatusFilter" asp-route-search="@Model.Search"
+                                    <a asp-page="/Admin/Stays" asp-route-stayId="@stay.Id" asp-route-statusFilter="@Model.StatusFilter" asp-route-search="@Model.Search" asp-fragment="stay-details"
                                        class="btn btn-sm @(isSelected ? "btn-dark" : "btn-outline-dark")">
                                         <i class="bi bi-eye me-1"></i>Chi tiết
                                     </a>
@@ -304,7 +332,8 @@
                                     {
                                         <form method="post" asp-page-handler="CheckOut" class="d-inline">
                                             <input type="hidden" name="id" value="@stay.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xác nhận trả phòng @stay.RoomNumber (@stay.StayCode)?');">
+                                            <input type="text" name="identityNumber" class="form-control form-control-sm d-inline-block me-1" style="width: 150px;" placeholder="CCCD/Hộ chiếu *" aria-label="CCCD hoặc hộ chiếu khách đại diện" required />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Đối chiếu CCCD/hộ chiếu và xác nhận trả phòng @stay.RoomNumber (@stay.StayCode)?');">
                                                 Trả phòng
                                             </button>
                                         </form>
@@ -332,7 +361,7 @@
         var roomSubtotal = nights * stay.PricePerNight;
         var serviceSubtotal = stay.ServiceUsages.Where(u => u.Status != "Cancelled").Sum(u => u.TotalPrice);
 
-        <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d4af37 !important;">
+        <div id="stay-details" class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d4af37 !important;">
             <div class="card-header bg-dark text-white rounded-top-4 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <span class="badge bg-warning text-dark fw-bold me-2">PHÒNG @stay.RoomNumber</span>

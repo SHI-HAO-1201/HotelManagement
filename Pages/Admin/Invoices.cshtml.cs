@@ -38,9 +38,9 @@ public class InvoicesModel(BillingStore billingStore, StayServiceStore stayStore
         LoadData();
     }
 
-    public IActionResult OnPostCheckout(int stayId, decimal discount, string? note)
+    public IActionResult OnPostCheckout(int stayId, decimal discount, string? note, string? identityNumber)
     {
-        var invoice = billingStore.CheckoutAndCreateInvoice(stayId, discount, 0.08m, note, out var error);
+        var invoice = billingStore.CheckoutAndCreateInvoice(stayId, discount, 0.08m, note, identityNumber, out var error);
         if (invoice == null)
             FlashError = error ?? "Không thể lập hóa đơn.";
         else

@@ -22,7 +22,8 @@ public class MaintenancesModel(HotelDbContext db) : PageModel
     public async Task OnGetAsync()
     {
         Rooms = HotelRoomCatalog.GetIndividualHotelRooms();
-        var roomNumbers = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems)
+        var roomNumbers = await db.Rooms.AsNoTracking()
+            .Include(room => room.InventoryItems.Where(item => item.Status == RoomInventoryStatus.Installed))
             .ToDictionaryAsync(room => room.RoomNumber);
         foreach (var room in Rooms)
         {

@@ -9,6 +9,7 @@ namespace HotelManagement.Pages.Admin;
 public class AmenitiesModel(HotelDbContext db) : PageModel
 {
     public List<RoomTypeInventorySection> RoomTypes { get; private set; } = new();
+    public List<string> InventoryCategories { get; private set; } = new();
 
     [TempData]
     public string? StatusMessage { get; set; }
@@ -30,7 +31,7 @@ public class AmenitiesModel(HotelDbContext db) : PageModel
                 room.InventoryItems.Add(new RoomInventoryAsset
                 {
                     Category = category.Trim(), Name = name.Trim(), Quantity = quantity,
-                    Unit = unit.Trim(), IsEssential = isEssential
+                    Unit = unit.Trim(), IsEssential = isEssential, Status = RoomInventoryStatus.NeedsAddition
                 });
         }
         await db.SaveChangesAsync();
@@ -65,6 +66,26 @@ public class AmenitiesModel(HotelDbContext db) : PageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostConfirmAddedAsync(string roomTypeCode, string category, string name)
+    {
+        if (string.IsNullOrWhiteSpace(roomTypeCode) || string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(name))
+            return BadRequest();
+
+        var items = await GetScopedItemsAsync(roomTypeCode, category, name);
+        var pendingItems = items.Where(item => item.Status == RoomInventoryStatus.NeedsAddition).ToList();
+        if (pendingItems.Count == 0) return NotFound();
+
+        foreach (var item in pendingItems)
+        {
+            item.Status = RoomInventoryStatus.Installed;
+            item.NeedsMaintenance = false;
+        }
+
+        await db.SaveChangesAsync();
+        StatusMessage = $"Đã xác nhận bổ sung “{name}” cho {pendingItems.Count} phòng {roomTypeCode}. Vật dụng đã xuất hiện trong mục Bảo trì.";
+        return RedirectToPage();
+    }
+
     private async Task<List<RoomInventoryAsset>> GetScopedItemsAsync(string roomTypeCode, string category, string name) =>
         await db.RoomInventoryAssets.Where(item => item.Category == category && item.Name == name
             && item.Room != null && item.Room.RoomType != null && item.Room.RoomType.Code == roomTypeCode).ToListAsync();
@@ -80,17 +101,22 @@ public class AmenitiesModel(HotelDbContext db) : PageModel
             .Select(item => new
             {
                 RoomTypeCode = item.Room!.RoomType!.Code,
-                item.Category, item.Name, item.Unit, item.IsEssential, item.Quantity
+                item.Category, item.Name, item.Unit, item.IsEssential, item.Status, item.Quantity
             }).ToListAsync();
+        InventoryCategories = rows.Select(row => row.Category)
+            .Where(category => !string.IsNullOrWhiteSpace(category))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(category => category)
+            .ToList();
 
         var displayOrder = new[] { "STANDARD", "SUPERIOR", "DELUXE", "PREMIER", "SUITE" };
         RoomTypes = types.OrderBy(type => Array.IndexOf(displayOrder, type.Code))
             .Select(type =>
         {
             var typeRows = rows.Where(row => row.RoomTypeCode == type.Code).ToList();
-            var items = typeRows.GroupBy(row => new { row.Category, row.Name, row.Unit, row.IsEssential })
+            var items = typeRows.GroupBy(row => new { row.Category, row.Name, row.Unit, row.IsEssential, row.Status })
                 .Select(group => new InventoryAggregate(
-                    type.Code, group.Key.Category, group.Key.Name, group.Key.Unit, group.Key.IsEssential,
+                    type.Code, group.Key.Category, group.Key.Name, group.Key.Unit, group.Key.IsEssential, group.Key.Status,
                     group.Min(item => item.Quantity), group.Max(item => item.Quantity), group.Count()))
                 .OrderBy(item => item.Category).ThenBy(item => item.Name).ToList();
             var groups = items.GroupBy(item => item.Category)
@@ -103,7 +129,7 @@ public class AmenitiesModel(HotelDbContext db) : PageModel
 
 public sealed record RoomTypeInventorySection(string Code, string Name, int RoomCount, List<InventoryGroup> Groups);
 public sealed record InventoryGroup(string Category, List<InventoryAggregate> Items);
-public sealed record InventoryAggregate(string RoomTypeCode, string Category, string Name, string Unit, bool IsEssential, int MinQuantity, int MaxQuantity, int RoomCount)
+public sealed record InventoryAggregate(string RoomTypeCode, string Category, string Name, string Unit, bool IsEssential, string Status, int MinQuantity, int MaxQuantity, int RoomCount)
 {
     public string QuantityText => MinQuantity == MaxQuantity ? $"{MinQuantity} {Unit}" : $"{MinQuantity}–{MaxQuantity} {Unit}";
 }

@@ -88,7 +88,7 @@
     else
     {
         <form method="post" asp-page-handler="Checkout" class="row g-3 align-items-end">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <label class="form-label small fw-semibold">Chọn kỳ lưu trú</label>
                 <select name="stayId" class="form-select" required>
                     @foreach (var stay in Model.PendingCheckoutStays)
@@ -104,9 +104,13 @@
                 <label class="form-label small fw-semibold">Giảm giá (đ)</label>
                 <input type="number" name="discount" class="form-control" value="0" min="0" step="10000" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small fw-semibold">Ghi chú hóa đơn</label>
                 <input type="text" name="note" class="form-control" placeholder="VD: Khách VIP / Trả phòng sớm..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">CCCD/Hộ chiếu khách đại diện</label>
+                <input type="text" name="identityNumber" class="form-control" placeholder="Bắt buộc nếu chưa trả phòng" />
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-warning w-100 fw-semibold">
@@ -191,7 +195,10 @@
                                 <div class="text-danger small fw-semibold">Còn: @inv.RemainingAmount.ToString("N0") đ</div>
                             }
                         </td>
-                        <td><span class="badge @badgeClass rounded-pill">@statusText</span></td>
+                        <td>
+                            <span class="badge @badgeClass rounded-pill">@statusText</span>
+                            <div class="small text-muted mt-1">@(inv.Stay?.Status == "CheckedOut" ? "Đã trả phòng" : "Đang lưu trú")</div>
+                        </td>
                         <td class="text-end no-print">
                             <div class="btn-group btn-group-sm">
                                 <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#detailModal-@inv.Id">

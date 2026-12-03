@@ -91,7 +91,6 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
                 .WithOne(e => e.Account)
                 .HasForeignKey<Account>(x => x.EmployeeId)
                 .OnDelete(DeleteBehavior.SetNull);
-
             entity.HasOne(x => x.Customer)
                 .WithOne()
                 .HasForeignKey<Account>(x => x.CustomerId)
@@ -172,6 +171,7 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
         modelBuilder.Entity<RoomInventoryAsset>(entity =>
         {
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue(RoomInventoryStatus.Installed);
             entity.HasIndex(x => x.RoomId);
             entity.HasOne(x => x.Room).WithMany(x => x.InventoryItems)
                 .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Cascade);

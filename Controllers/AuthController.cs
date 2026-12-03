@@ -49,42 +49,6 @@ public class AuthController(HotelDbContext db, AuthService authService) : Contro
         });
     }
 
-    [HttpPost("register")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Register([FromBody] RegisterRequest request)
-    {
-        var (account, principal, error) = await authService.RegisterCustomerAsync(
-            request.Username,
-            request.Password,
-            request.FullName,
-            request.Phone,
-            request.Email,
-            request.IdentityNumber);
-
-        if (account == null || principal == null)
-            return BadRequest(new { message = error });
-
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            principal,
-            new AuthenticationProperties
-            {
-                IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
-            });
-
-        return Ok(new
-        {
-            account.Id,
-            account.Username,
-            account.DisplayName,
-            account.Email,
-            RoleCode = account.Role?.Code,
-            RoleName = account.Role?.Name,
-            account.CustomerId
-        });
-    }
-
     [HttpPost("logout")]
     [Authorize]
     public async Task<IActionResult> Logout()
@@ -142,11 +106,3 @@ public record LoginRequest(
 public record ChangePasswordRequest(
     [Required] string CurrentPassword,
     [Required, StringLength(100, MinimumLength = 6)] string NewPassword);
-
-public record RegisterRequest(
-    [Required, StringLength(50, MinimumLength = 3)] string Username,
-    [Required, StringLength(100, MinimumLength = 6)] string Password,
-    [Required, StringLength(120)] string FullName,
-    [Required, Phone, StringLength(20)] string Phone,
-    [EmailAddress, StringLength(160)] string? Email,
-    [StringLength(20)] string? IdentityNumber);

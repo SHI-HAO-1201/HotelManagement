@@ -14,7 +14,7 @@ builder.Logging.AddConsole();
 builder.Services.AddControllers();
 builder.Services.AddRazorPages(options =>
 {
-    options.Conventions.AuthorizeFolder("/Admin", PermissionConstants.DashboardView);
+    options.Conventions.AuthorizeFolder("/Admin");
     options.Conventions.AllowAnonymousToPage("/Admin/Login");
     options.Conventions.AuthorizePage("/Admin/Accounts", PermissionConstants.AccountManage);
     options.Conventions.AuthorizePage("/Admin/Roles", PermissionConstants.RoleManage);

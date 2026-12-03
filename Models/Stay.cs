@@ -42,6 +42,8 @@ public class Stay
 
     public DateTime? ActualCheckOut { get; set; }
 
+    public DateTime? CleaningUntil { get; set; }
+
     [Required, StringLength(20)]
     public string Status { get; set; } = "CheckedIn";
 

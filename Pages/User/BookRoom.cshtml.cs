@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using HotelManagement.Data;
+using HotelManagement.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     public List<RoomTypeChoice> RoomTypeChoices { get; private set; } = new();
     public int SelectedCategoryAvailableCount { get; private set; }
     public string? SuccessMessage { get; private set; }
+    public string? CleaningNotice { get; private set; }
     public int Nights => Math.Max(1, (CheckOut.Date - CheckIn.Date).Days);
     public decimal EstimatedTotal => (SelectedRoom?.PricePerNight ?? 0) * Nights;
 
@@ -53,7 +55,7 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
         if (!ModelState.IsValid) return Page();
 
         var booking = store.CreateBooking(Input.FullName, Input.Phone, Input.Email, CheckIn,
-            CheckOut, new[] { RoomNumber!.Value }, Input.Note, out var error);
+            CheckOut, new[] { RoomNumber!.Value }, Input.Note, out var error, out var warning);
         if (booking == null)
         {
             ModelState.AddModelError(string.Empty, error!);
@@ -61,6 +63,7 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
         }
 
         SuccessMessage = $"Yêu cầu đã được gửi. Mã đặt phòng: {booking.BookingCode}. Khách sạn sẽ liên hệ xác nhận.";
+        if (warning is not null) TempData["CleaningWarning"] = warning;
         ModelState.Clear();
         Input = new BookingInput();
         await LoadRoomTypeChoicesAsync();
@@ -159,7 +162,7 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
                 (string.IsNullOrWhiteSpace(RoomCode) || string.Equals(room.Code, RoomCode, StringComparison.OrdinalIgnoreCase)));
         if (SelectedRoom is null) return;
 
-var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems).Include(room => room.RoomType)
+var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems.Where(item => item.Status == RoomInventoryStatus.Installed)).Include(room => room.RoomType)
             .FirstOrDefaultAsync(room => room.RoomNumber == SelectedRoom.RoomNumber);
         if (storedRoom?.RoomType is { IsActive: false })
         {
@@ -178,6 +181,18 @@ var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryIte
         RoomPricing.ApplySeasonalRates(new[] { SelectedRoom }, seasonalRates, CheckIn);
 
         var selectedRoomNumber = int.Parse(SelectedRoom.RoomNumber);
+        var adjacentStay = await db.Stays.AsNoTracking().Include(stay => stay.Guests)
+            .Where(stay => stay.RoomNumber == selectedRoomNumber
+                && ((stay.Status == "CheckedOut" && stay.CleaningUntil > DateTime.UtcNow && stay.ActualCheckOut.HasValue)
+                    || (stay.Status == "CheckedIn" && stay.ExpectedCheckOut == CheckIn.Date)))
+            .FirstOrDefaultAsync();
+        if (adjacentStay is not null && (adjacentStay.Status == "CheckedIn" || adjacentStay.ActualCheckOut!.Value.ToLocalTime().Date == CheckIn.Date))
+        {
+            var estimate = adjacentStay.CleaningUntil.HasValue
+                ? $"dự kiến xong lúc {adjacentStay.CleaningUntil.Value.ToLocalTime():HH:mm}"
+                : $"cần khoảng {Math.Clamp(15 + 10 * (Math.Max(1, adjacentStay.Guests.Count) - 1), 15, 60)} phút dọn sau khi khách trả";
+            CleaningNotice = $"Phòng này có lượt lưu trú liền trước và có thể cần chờ dọn phòng ({estimate}). Bạn vẫn có thể gửi yêu cầu; khách sạn sẽ xác nhận giờ nhận phòng.";
+        }
         var isBooked = store.GetUnavailableRoomNumbers(CheckIn, CheckOut).Contains(selectedRoomNumber);
         SelectedRoom.IsAvailable = !isBooked && !maintenanceStore.GetRoomNumbers().Contains(selectedRoomNumber);
         SelectedRoom.IsUnderMaintenance = store.GetRoomNumbersUnderMaintenance().Contains(selectedRoomNumber);

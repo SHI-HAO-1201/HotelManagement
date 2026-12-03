@@ -13,15 +13,25 @@ public class RoomsModel(HotelDbContext db, StayServiceStore stayServiceStore, Bo
     public int TotalRooms { get; private set; }
     public int AvailableCount { get; private set; }
     public int OccupiedCount { get; private set; }
+    public int CleaningCount { get; private set; }
     public int MaintenanceCount { get; private set; }
     public bool CanManageMaintenance => User.IsInRole("HOUSEKEEPING");
     private HashSet<int> OccupiedRoomNumbers { get; set; } = new();
     private HashSet<int> ReservedRoomNumbers { get; set; } = new();
+    private HashSet<int> CleaningRoomNumbers { get; set; } = new();
     private HashSet<int> MaintenanceRoomNumbers { get; set; } = new();
 
     public async Task OnGetAsync()
     {
         var allRooms = HotelRoomCatalog.GetIndividualHotelRooms();
+        var roomTypes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).ToDictionaryAsync(type => type.Code);
+        foreach (var room in allRooms)
+        {
+            if (!roomTypes.TryGetValue(room.Code, out var roomType)) continue;
+            room.Name = roomType.Name;
+            room.VietnameseTitle = roomType.VietnameseTitle;
+            room.ViewDescription = roomType.ViewDescription;
+        }
         var today = DateTime.Today;
         var activeRates = await db.RoomPrices.AsNoTracking().Include(price => price.Room)
             .Where(price => price.IsSeasonal && price.IsActive && price.EffectiveFrom <= today
@@ -29,13 +39,16 @@ public class RoomsModel(HotelDbContext db, StayServiceStore stayServiceStore, Bo
             .ToListAsync();
         RoomPricing.ApplySeasonalRates(allRooms, activeRates, today);
         OccupiedRoomNumbers = stayServiceStore.GetOccupiedRoomNumbers();
+        CleaningRoomNumbers = stayServiceStore.GetCleaningRoomNumbers();
         ReservedRoomNumbers = bookingStore.GetBookedRoomNumbers(DateTime.Today, DateTime.Today.AddDays(1));
         MaintenanceRoomNumbers = maintenanceStore.GetRoomNumbers();
         MaintenanceRoomNumbers.UnionWith(bookingStore.GetRoomNumbersUnderMaintenance());
         TotalRooms = allRooms.Count;
         MaintenanceCount = allRooms.Count(IsUnderMaintenance);
-        OccupiedCount = allRooms.Count(room => !IsUnderMaintenance(room) && (IsOccupied(room) || IsReserved(room)));
-        AvailableCount = TotalRooms - MaintenanceCount - OccupiedCount;
+        OccupiedCount = allRooms.Count(room => !IsUnderMaintenance(room) && IsOccupied(room));
+        CleaningCount = allRooms.Count(room => !IsUnderMaintenance(room) && !IsOccupied(room) && IsCleaning(room));
+        var reservedCount = allRooms.Count(room => !IsUnderMaintenance(room) && !IsOccupied(room) && !IsCleaning(room) && IsReserved(room));
+        AvailableCount = TotalRooms - MaintenanceCount - OccupiedCount - CleaningCount - reservedCount;
 
         IEnumerable<RoomCategoryItem> query = allRooms;
         if (Floor is >= 3 and <= 7) query = query.Where(room => room.Floor == Floor);
@@ -53,13 +66,18 @@ public class RoomsModel(HotelDbContext db, StayServiceStore stayServiceStore, Bo
     public bool IsReserved(RoomCategoryItem room) =>
         int.TryParse(room.RoomNumber, out var roomNumber) && ReservedRoomNumbers.Contains(roomNumber);
 
+    public bool IsCleaning(RoomCategoryItem room) =>
+        int.TryParse(room.RoomNumber, out var roomNumber) && CleaningRoomNumbers.Contains(roomNumber);
+
     public string GetStatusLabel(RoomCategoryItem room) => IsUnderMaintenance(room)
         ? "Đang bảo trì"
-        : IsOccupied(room) ? "Đang sử dụng" : IsReserved(room) ? "Đã đặt" : "Còn trống";
+        : IsOccupied(room) ? "Đang sử dụng" : IsCleaning(room) ? "Đang dọn dẹp" : IsReserved(room) ? "Đã đặt" : "Còn trống";
 
     public string GetStatusClass(RoomCategoryItem room) => IsUnderMaintenance(room)
         ? "bg-warning-subtle text-warning-emphasis"
-        : IsOccupied(room) || IsReserved(room) ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success";
+        : IsOccupied(room) ? "bg-danger-subtle text-danger"
+        : IsCleaning(room) ? "bg-info-subtle text-info-emphasis"
+        : IsReserved(room) ? "bg-warning-subtle text-warning-emphasis" : "bg-success-subtle text-success";
 
     public IActionResult OnPostSetMaintenance(int roomNumber, bool underMaintenance)
     {
