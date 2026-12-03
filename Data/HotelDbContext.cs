@@ -28,7 +28,6 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ServiceReview> ServiceReviews => Set<ServiceReview>();
-    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,9 +77,6 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             entity.HasIndex(x => x.EmployeeId)
                 .IsUnique()
                 .HasFilter("[EmployeeId] IS NOT NULL");
-            entity.HasIndex(x => x.CustomerId)
-                .IsUnique()
-                .HasFilter("[CustomerId] IS NOT NULL");
 
             entity.HasOne(x => x.Role)
                 .WithMany(r => r.Accounts)
@@ -90,11 +86,6 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             entity.HasOne(x => x.Employee)
                 .WithOne(e => e.Account)
                 .HasForeignKey<Account>(x => x.EmployeeId)
-                .OnDelete(DeleteBehavior.SetNull);
-
-            entity.HasOne(x => x.Customer)
-                .WithOne()
-                .HasForeignKey<Account>(x => x.CustomerId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
@@ -172,24 +163,10 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
         modelBuilder.Entity<RoomInventoryAsset>(entity =>
         {
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue(RoomInventoryStatus.Installed);
             entity.HasIndex(x => x.RoomId);
             entity.HasOne(x => x.Room).WithMany(x => x.InventoryItems)
                 .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.Entity<SupportRequest>(entity =>
-        {
-            entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.BookingId);
-            entity.HasIndex(x => x.AccountId);
-            entity.HasOne(x => x.Account)
-                .WithMany()
-                .HasForeignKey(x => x.AccountId)
-                .OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne(x => x.Booking)
-                .WithMany()
-                .HasForeignKey(x => x.BookingId)
-                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

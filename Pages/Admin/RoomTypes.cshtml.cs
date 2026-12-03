@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.Admin;
 
-public class RoomTypesModel(HotelDbContext db, BookingStore bookingStore, RoomMaintenanceStore maintenanceStore) : PageModel
+public class RoomTypesModel(HotelDbContext db, BookingStore bookingStore, RoomMaintenanceStore maintenanceStore, StayServiceStore stayStore) : PageModel
 {
     public List<RoomTypeRecord> RoomTypes { get; set; } = new();
 
@@ -18,11 +18,31 @@ public class RoomTypesModel(HotelDbContext db, BookingStore bookingStore, RoomMa
 
     public async Task OnGetAsync()
     {
-        var activeCodes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).Select(type => type.Code).ToListAsync();
+        var configuredTypes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).ToDictionaryAsync(type => type.Code);
+        var today = DateTime.Today;
+        var rates = await db.RoomPrices.AsNoTracking().Include(price => price.Room)
+            .Where(price => price.IsSeasonal && price.IsActive && price.EffectiveFrom <= today
+                && (price.EffectiveTo == null || price.EffectiveTo >= today))
+            .ToListAsync();
         var unavailableRooms = bookingStore.GetUnavailableRoomNumbers(DateTime.Today, DateTime.Today.AddDays(1));
+        unavailableRooms.UnionWith(stayStore.GetOccupiedRoomNumbers());
+        unavailableRooms.UnionWith(stayStore.GetCleaningRoomNumbers());
         unavailableRooms.UnionWith(maintenanceStore.GetRoomNumbers());
         unavailableRooms.UnionWith(bookingStore.GetRoomNumbersUnderMaintenance());
-        RoomTypes = BuildDefaultRoomTypes(unavailableRooms).Where(type => activeCodes.Contains(type.Code)).ToList();
+        var rooms = HotelRoomCatalog.GetIndividualHotelRooms();
+        RoomPricing.ApplySeasonalRates(rooms, rates, today);
+        RoomTypes = BuildDefaultRoomTypes(unavailableRooms, rooms).Where(type => configuredTypes.ContainsKey(type.Code)).ToList();
+        foreach (var type in RoomTypes)
+        {
+            var configured = configuredTypes[type.Code];
+            type.Name = configured.Name;
+            type.VietnameseTitle = configured.VietnameseTitle;
+            type.ViewDescription = configured.ViewDescription;
+            type.MaxGuests = configured.MaxGuests;
+            type.CapacityText = configured.CapacityText;
+            type.BedConfig = configured.BedConfig;
+            type.Highlights = configured.HighlightsText.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        }
     }
 
     public IActionResult OnPostSave(
@@ -40,6 +60,8 @@ public class RoomTypesModel(HotelDbContext db, BookingStore bookingStore, RoomMa
         string highlightsText)
     {
         var unavailableRooms = bookingStore.GetUnavailableRoomNumbers(DateTime.Today, DateTime.Today.AddDays(1));
+        unavailableRooms.UnionWith(stayStore.GetOccupiedRoomNumbers());
+        unavailableRooms.UnionWith(stayStore.GetCleaningRoomNumbers());
         unavailableRooms.UnionWith(maintenanceStore.GetRoomNumbers());
         unavailableRooms.UnionWith(bookingStore.GetRoomNumbersUnderMaintenance());
         var list = BuildDefaultRoomTypes(unavailableRooms);
@@ -94,6 +116,24 @@ public class RoomTypesModel(HotelDbContext db, BookingStore bookingStore, RoomMa
             StatusMessage = $"Đã thêm loại phòng mới \"{name.Trim()}\" ({newCode}).";
         }
 
+        var savedCode = existing?.Code ?? (string.IsNullOrWhiteSpace(code) ? $"TYPE_{list.Count}" : code.Trim().ToUpperInvariant());
+        var savedType = db.RoomTypes.FirstOrDefault(type => type.Code == savedCode);
+        if (savedType != null)
+        {
+            savedType.Name = name.Trim();
+            savedType.VietnameseTitle = vietnameseTitle.Trim();
+            savedType.DefaultAreaSqm = Math.Max(15, areaSqm);
+            savedType.MaxGuests = Math.Max(1, maxGuests);
+            savedType.CapacityText = capacityText.Trim();
+            savedType.BedConfig = bedConfig.Trim();
+            savedType.ViewDescription = viewDescription.Trim();
+            savedType.BasePricePerNight = Math.Max(100_000, basePrice);
+            savedType.PriceRangeText = priceRangeText.Trim();
+            savedType.TotalRooms = Math.Max(1, totalRooms);
+            if (parsedHighlights.Any()) savedType.HighlightsText = string.Join(';', parsedHighlights);
+            db.SaveChanges();
+        }
+
         RoomTypes = list;
         return Page();
     }
@@ -108,10 +148,10 @@ public class RoomTypesModel(HotelDbContext db, BookingStore bookingStore, RoomMa
         StatusMessage = $"Đã ẩn hạng phòng {roomType.Name}. Các phòng và vật dụng liên quan vẫn được giữ nguyên.";
         return RedirectToPage();
     }
-    public static List<RoomTypeRecord> BuildDefaultRoomTypes(HashSet<int>? unavailableRoomNumbers = null)
+    public static List<RoomTypeRecord> BuildDefaultRoomTypes(HashSet<int>? unavailableRoomNumbers = null, List<RoomCategoryItem>? individualRooms = null)
     {
         var categories = HotelRoomCatalog.GetHotelRooms();
-        var allRooms = HotelRoomCatalog.GetIndividualHotelRooms();
+        var allRooms = individualRooms ?? HotelRoomCatalog.GetIndividualHotelRooms();
 
         return categories.Select(category =>
         {

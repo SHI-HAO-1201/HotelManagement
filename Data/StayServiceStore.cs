@@ -137,6 +137,17 @@ public class StayServiceStore
         return true;
     }
 
+    public bool SetCategoryActive(int id, bool isActive, out string? error)
+    {
+        error = null;
+        using var db = _dbFactory.CreateDbContext();
+        var category = db.ServiceCategories.FirstOrDefault(item => item.Id == id);
+        if (category == null) { error = "Không tìm thấy loại dịch vụ."; return false; }
+        category.IsActive = isActive;
+        db.SaveChanges();
+        return true;
+    }
+
     public List<ServiceItem> GetServices(int? categoryId = null, bool activeOnly = false)
     {
         using var db = _dbFactory.CreateDbContext();
@@ -191,6 +202,17 @@ public class StayServiceStore
         return true;
     }
 
+    public bool SetServiceActive(int id, bool isActive, out string? error)
+    {
+        error = null;
+        using var db = _dbFactory.CreateDbContext();
+        var service = db.ServiceItems.FirstOrDefault(item => item.Id == id);
+        if (service == null) { error = "Không tìm thấy dịch vụ."; return false; }
+        service.IsActive = isActive;
+        db.SaveChanges();
+        return true;
+    }
+
     public List<Stay> GetStays(string? status = null)
     {
         using var db = _dbFactory.CreateDbContext();
@@ -222,6 +244,16 @@ public class StayServiceStore
     {
         using var db = _dbFactory.CreateDbContext();
         return db.Stays.AsNoTracking().Where(s => s.Status == "CheckedIn").Select(s => s.RoomNumber).ToHashSet();
+    }
+
+    public HashSet<int> GetCleaningRoomNumbers()
+    {
+        var now = DateTime.UtcNow;
+        using var db = _dbFactory.CreateDbContext();
+        return db.Stays.AsNoTracking()
+            .Where(stay => stay.Status == "CheckedOut" && stay.CleaningUntil > now)
+            .Select(stay => stay.RoomNumber)
+            .ToHashSet();
     }
 
     public HashSet<int> GetRoomNumbersUnderMaintenance() => _bookingStore.GetRoomNumbersUnderMaintenance();
@@ -263,6 +295,10 @@ public class StayServiceStore
 
         using var db = _dbFactory.CreateDbContext();
         using var transaction = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
+        var cleaningRoomNumbers = db.Stays.Where(stay => stay.RoomNumber != 0 && stay.CleaningUntil > DateTime.UtcNow)
+            .Select(stay => stay.RoomNumber).ToHashSet();
+        if (targets.Any(detail => cleaningRoomNumbers.Contains(detail.RoomNumber)))
+        { error = "Phòng đang được dọn dẹp sau lượt lưu trú trước, vui lòng chờ hoàn tất trước khi nhận khách."; return new(); }
         var alreadyCheckedIn = db.Stays.Where(s => s.BookingId == booking.Id).Select(s => s.RoomNumber).ToHashSet();
         targets = targets.Where(d => !alreadyCheckedIn.Contains(d.RoomNumber)).ToList();
         if (targets.Count == 0) { error = "Các phòng thuộc đơn này đã được nhận phòng trước đó."; return new(); }
@@ -271,7 +307,13 @@ public class StayServiceStore
         if (busy.Count > 0) { error = $"Phòng {string.Join(", ", busy)} hiện đang có khách lưu trú."; return new(); }
 
         var customer = _bookingStore.GetCustomer(booking.CustomerId);
-        var idNumber = !string.IsNullOrWhiteSpace(primaryIdentityNumber) ? primaryIdentityNumber.Trim() : customer?.IdentityNumber ?? "Chờ bổ sung";
+        var idNumber = primaryIdentityNumber?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(idNumber))
+        { error = "Vui lòng nhập CCCD hoặc hộ chiếu của khách đại diện khi nhận phòng."; return new(); }
+        var bookingIdentity = customer?.IdentityNumber;
+        if (HasIdentityNumber(bookingIdentity)
+            && !string.Equals(bookingIdentity!.Trim(), idNumber, StringComparison.OrdinalIgnoreCase))
+        { error = "CCCD/hộ chiếu không khớp với thông tin khách trong đơn đặt phòng."; return new(); }
         var createdIds = new List<int>();
         foreach (var detail in targets)
         {
@@ -313,6 +355,8 @@ public class StayServiceStore
 
         using var db = _dbFactory.CreateDbContext();
         using var transaction = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
+        if (db.Stays.Any(stay => stay.RoomNumber == roomNumber && stay.CleaningUntil > DateTime.UtcNow))
+        { error = $"Phòng {roomNumber} đang được dọn dẹp sau lượt lưu trú trước."; return null; }
         if (db.Stays.Any(s => s.Status == "CheckedIn" && s.RoomNumber == roomNumber))
         { error = $"Phòng {roomNumber} hiện đang có khách lưu trú."; return null; }
         if (db.BookingDetails.Any(detail => detail.RoomNumber == roomNumber &&
@@ -344,16 +388,41 @@ public class StayServiceStore
         return GetStayById(stay.Id);
     }
 
-    public bool CheckOut(int stayId, out string? error)
+    public bool CheckOut(int stayId, string? identityNumber, out string? error, out string? warning)
     {
         error = null;
+        warning = null;
         using var db = _dbFactory.CreateDbContext();
         var stay = db.Stays.FirstOrDefault(s => s.Id == stayId);
         if (stay == null) { error = "Không tìm thấy kỳ lưu trú."; return false; }
         if (stay.Status == "CheckedOut") { error = "Kỳ lưu trú này đã trả phòng trước đó."; return false; }
+        var enteredIdentity = identityNumber?.Trim();
+        if (string.IsNullOrWhiteSpace(enteredIdentity))
+        { error = "Vui lòng nhập CCCD hoặc hộ chiếu của khách đại diện để xác nhận trả phòng."; return false; }
+        var primaryGuest = db.StayGuests.FirstOrDefault(guest => guest.StayId == stayId && guest.IsPrimaryGuest);
+        if (primaryGuest == null || !HasIdentityNumber(primaryGuest.IdentityNumber))
+        { error = "Kỳ lưu trú chưa có CCCD/hộ chiếu hợp lệ của khách đại diện. Vui lòng cập nhật hồ sơ khách trước khi trả phòng."; return false; }
+        var bookingIdentity = stay.BookingId.HasValue
+            ? db.Bookings.Where(booking => booking.Id == stay.BookingId.Value)
+                .Select(booking => booking.Customer.IdentityNumber).FirstOrDefault()
+            : null;
+        var expectedIdentity = HasIdentityNumber(bookingIdentity) ? bookingIdentity!.Trim() : primaryGuest.IdentityNumber.Trim();
+        if (!string.Equals(primaryGuest.IdentityNumber.Trim(), expectedIdentity, StringComparison.OrdinalIgnoreCase))
+        { error = "CCCD/hộ chiếu đã lưu tại kỳ lưu trú không khớp với thông tin khách trong đơn đặt phòng. Vui lòng kiểm tra hồ sơ trước khi trả phòng."; return false; }
+        if (!string.Equals(enteredIdentity, expectedIdentity, StringComparison.OrdinalIgnoreCase))
+        { error = "CCCD/hộ chiếu không khớp với thông tin khách đại diện đã đăng ký cho kỳ lưu trú."; return false; }
+        var guestCount = db.StayGuests.Count(guest => guest.StayId == stayId);
+        var cleaningMinutes = Math.Clamp(15 + 10 * (Math.Max(1, guestCount) - 1), 15, 60);
         stay.Status = "CheckedOut";
         stay.ActualCheckOut = DateTime.UtcNow;
+        stay.CleaningUntil = stay.ActualCheckOut.Value.AddMinutes(cleaningMinutes);
         db.SaveChanges();
+        var checkoutDate = stay.ActualCheckOut.Value.ToLocalTime().Date;
+        var hasConsecutiveBooking = db.BookingDetails.Any(detail => detail.RoomNumber == stay.RoomNumber
+            && db.Bookings.Any(booking => booking.Id == detail.BookingId && booking.Status != "Cancelled"
+                && booking.CheckIn == checkoutDate));
+        if (hasConsecutiveBooking)
+            warning = $"Phòng {stay.RoomNumber} có lượt đặt nối tiếp trong hôm nay. Dự kiến dọn xong lúc {stay.CleaningUntil.Value.ToLocalTime():HH:mm}; vui lòng báo khách nhận phòng sau khi buồng phòng xác nhận.";
         return true;
     }
 
@@ -455,6 +524,10 @@ public class StayServiceStore
 
     private static string CreateStayCode() => $"ST{DateTime.UtcNow:yyMMdd}{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
 
+    private static bool HasIdentityNumber(string? identityNumber) =>
+        !string.IsNullOrWhiteSpace(identityNumber)
+        && !identityNumber.Equals("Chờ bổ sung", StringComparison.OrdinalIgnoreCase);
+
     private static Stay CloneStay(Stay s) => new()
     {
         Id = s.Id, StayCode = s.StayCode, BookingId = s.BookingId, BookingCode = s.BookingCode,
@@ -462,6 +535,7 @@ public class StayServiceStore
         PrimaryGuestEmail = s.PrimaryGuestEmail, RoomNumber = s.RoomNumber, RoomType = s.RoomType,
         PricePerNight = s.PricePerNight, ActualCheckIn = s.ActualCheckIn, ExpectedCheckOut = s.ExpectedCheckOut,
         ActualCheckOut = s.ActualCheckOut, Status = s.Status, Note = s.Note,
+        CleaningUntil = s.CleaningUntil,
         Guests = s.Guests.OrderByDescending(g => g.IsPrimaryGuest).ThenBy(g => g.CreatedAt).Select(CloneGuest).ToList(),
         ServiceUsages = s.ServiceUsages.OrderByDescending(u => u.UsedAt).Select(CloneUsage).ToList()
     };

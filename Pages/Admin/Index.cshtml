@@ -1,4 +1,5 @@
 @page
+@using HotelManagement.Data
 @model HotelManagement.Pages.Admin.IndexModel
 @{
     ViewData["Title"] = "Bảng điều khiển quản trị";
@@ -11,19 +12,22 @@
             <div class="col-lg-8">
                 <span class="badge bg-warning text-dark fw-bold mb-2">HỆ THỐNG QUẢN TRỊ KHÁCH SẠN</span>
                 <h2 class="fw-bold mb-1">Trung tâm điều hành Aurelia Grand Hotel</h2>
-                <p class="text-white-50 small mb-0">
-                    Quản lý tập trung 5 hạng phòng, 60 phòng lưu trú (Tầng 3 – Tầng 7), bảng giá theo mùa, trạng thái dọn phòng, bảo trì và vận hành khách lưu trú.
-                </p>
+                <p class="text-white-50 small mb-0">@Model.RoleDisplayName · @Model.User.FindFirst("display_name")?.Value — các mục bên dưới được lọc theo quyền công việc của bạn.</p>
             </div>
+            @if (Model.CanManageRooms)
+            {
             <div class="col-lg-4 text-lg-end">
                 <a asp-page="/Admin/Rooms" class="btn btn-warning fw-semibold rounded-pill px-4 text-dark">
                     <i class="bi bi-door-open me-1"></i>Mở sơ đồ 60 phòng
                 </a>
             </div>
+            }
         </div>
     </div>
 
-    <!-- 4 chỉ số tổng quan -->
+    @if (Model.CanManageRooms)
+    {
+    <!-- Chỉ số quản lý phòng -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-xl-3">
             <div class="admin-stat-card">
@@ -50,48 +54,76 @@
             <div class="admin-stat-card">
                 <div class="small text-muted">Phòng đang dọn dẹp</div>
                 <div class="fs-3 fw-bold text-warning">@Model.CleaningRooms phòng</div>
-                <div class="small text-muted">Chờ buồng phòng hoàn tất</div>
+                <div class="small text-muted">Tạm ẩn khỏi danh sách phòng trống</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="admin-stat-card">
+                <div class="small text-muted">Phòng đang bảo trì</div>
+                <div class="fs-3 fw-bold text-secondary">@Model.MaintenanceRooms phòng</div>
+                <div class="small text-muted">Thiết bị hoặc phòng cần xử lý</div>
             </div>
         </div>
     </div>
 
-    <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
-        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-            <div>
-                <h5 class="fw-bold mb-1"><i class="bi bi-tools text-warning me-2"></i>Phòng cần bảo trì</h5>
-                <span class="small text-muted">@Model.MaintenanceRoomCount phòng · @Model.MaintenanceItems.Count thiết bị đang cần xử lý</span>
+    <section class="card border-0 rounded-4 shadow-sm mb-4 overflow-hidden" style="border:1px solid #e5d9bd !important;">
+        <div class="card-header bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-warning-emphasis" style="width:46px;height:46px;background:#fff3cd;font-size:1.25rem"><i class="bi bi-tools"></i></span>
+                <div>
+                    <h5 class="fw-bold mb-1">Phòng cần bảo trì</h5>
+                    <span class="small text-muted">@Model.MaintenanceRoomCount phòng · @Model.MaintenanceItems.Count thiết bị cần xử lý</span>
+                </div>
             </div>
-            <a asp-page="/Admin/Maintenances" class="btn btn-outline-dark rounded-pill px-3">Mở quản lý bảo trì</a>
+            <a asp-page="/Admin/Maintenances" class="btn btn-dark rounded-pill px-4"><i class="bi bi-arrow-up-right me-1"></i>Mở quản lý bảo trì</a>
         </div>
         @if (Model.MaintenanceItems.Count == 0)
         {
-            <div class="card-body text-muted">Hiện không có thiết bị nào được đánh dấu cần bảo trì.</div>
+            <div class="card-body px-4 py-4">
+                <div class="d-flex align-items-center gap-3 rounded-3 p-3" style="background:#edf7f1;color:#18794e">
+                    <i class="bi bi-check-circle-fill fs-4"></i><span>Hiện không có thiết bị nào được đánh dấu cần bảo trì.</span>
+                </div>
+            </div>
         }
         else
         {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr><th>Phòng</th><th>Tầng</th><th>Khu vực</th><th>Thiết bị cần bảo trì</th><th>Định mức</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.MaintenanceItems)
-                        {
-                            <tr>
-                                <td class="fw-semibold">@item.RoomNumber</td>
-                                <td>@item.Floor</td>
-                                <td>@item.Category</td>
-                                <td><span class="badge bg-warning-subtle text-dark">Cần xử lý</span> @item.Name</td>
-                                <td>@item.Quantity @item.Unit</td>
-                                <td class="text-end"><a asp-page="/Admin/Maintenances" asp-route-roomNumber="@item.RoomNumber" class="btn btn-sm btn-outline-dark">Xem phòng</a></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+            <div class="card-body p-4" style="background:#faf9f6">
+                <div class="row g-3">
+                    @foreach (var roomGroup in Model.MaintenanceItems.GroupBy(item => new { item.RoomNumber, item.Floor }))
+                    {
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <article class="h-100 rounded-4 border bg-white p-3" style="border-color:#ead9b3 !important;box-shadow:0 3px 12px rgba(21,32,53,.05)">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                    <div>
+                                        <div class="small text-muted">PHÒNG</div>
+                                        <h5 class="fw-bold mb-0">@roomGroup.Key.RoomNumber</h5>
+                                    </div>
+                                    <span class="badge rounded-pill px-3 py-2" style="background:#fff3cd;color:#815b00">Tầng @roomGroup.Key.Floor</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 small fw-semibold text-warning-emphasis mb-2">
+                                    <i class="bi bi-exclamation-triangle-fill"></i><span>@roomGroup.Count() thiết bị cần xử lý</span>
+                                </div>
+                                <ul class="list-unstyled mb-3">
+                                    @foreach (var item in roomGroup)
+                                    {
+                                        <li class="d-flex justify-content-between align-items-start gap-2 border-top py-2">
+                                            <span><span class="small text-muted d-block">@item.Category</span><span class="fw-semibold">@item.Name</span></span>
+                                            <span class="badge bg-light text-dark border text-nowrap">@item.Quantity @item.Unit</span>
+                                        </li>
+                                    }
+                                </ul>
+                                <a asp-page="/Admin/Maintenances" asp-route-roomNumber="@roomGroup.Key.RoomNumber" class="btn btn-outline-dark rounded-pill w-100">Xem và cập nhật phòng <i class="bi bi-arrow-right ms-1"></i></a>
+                            </article>
+                        </div>
+                    }
+                </div>
             </div>
         }
-    </div>
+    </section>
+    }
 
+    @if (Model.CanManageBilling || Model.CanViewReports)
+    {
     <!-- Biểu đồ doanh thu (Cột / Đường) -->
     <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d8d1c5 !important;">
         <div class="card-body p-4">
@@ -126,8 +158,11 @@
             </div>
         </div>
     </div>
+    }
 
     <!-- Nhóm 1: Toàn bộ chức năng Quản lý phòng -->
+    @if (User.IsInRole("ADMIN") || User.IsInRole("MANAGER"))
+    {
     <!-- Ban lãnh đạo khách sạn (Ảnh + Thông tin cơ bản) -->
     <div class="mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
@@ -258,14 +293,18 @@
         </div>
     </div>
 
-    <!-- Nhóm 2: Vận hành đặt phòng, lưu trú & doanh thu -->
+    }
+
+    <!-- Nhóm 2: Lối tắt theo quyền -->
     <div>
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold mb-0"><i class="bi bi-briefcase text-warning me-2"></i>Phân hệ Vận hành & Khách hàng</h5>
-            <span class="small text-muted">5 chức năng nghiệp vụ</span>
+            <h5 class="fw-bold mb-0"><i class="bi bi-briefcase text-warning me-2"></i>Công việc được cấp quyền</h5>
+            <span class="small text-muted">@Model.RoleDisplayName</span>
         </div>
 
         <div class="row g-3">
+            @if (Model.CanManageBookings)
+            {
             <div class="col-md-6 col-xl-4">
                 <a asp-page="/Admin/Bookings" class="admin-module-card h-100">
                     <div class="d-flex align-items-center gap-3 mb-2">
@@ -278,7 +317,10 @@
                     <p class="small text-muted mb-0">Xác nhận đơn đặt phòng trực tuyến, gán số phòng cụ thể hoặc hỗ trợ nâng hạng phòng.</p>
                 </a>
             </div>
+            }
 
+            @if (Model.CanManageStays)
+            {
             <div class="col-md-6 col-xl-4">
                 <a asp-page="/Admin/Stays" class="admin-module-card h-100">
                     <div class="d-flex align-items-center gap-3 mb-2">
@@ -293,7 +335,7 @@
             </div>
 
             <div class="col-md-6 col-xl-4">
-                <a asp-page="/Admin/Guests" class="admin-module-card h-100">
+                <a asp-page="/Admin/Stays" asp-fragment="stay-details" class="admin-module-card h-100">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="admin-module-icon"><i class="bi bi-people"></i></div>
                         <div>
@@ -304,7 +346,10 @@
                     <p class="small text-muted mb-0">Quản lý thông tin CCCD/Hộ chiếu, số điện thoại và danh sách khách lưu trú tại từng phòng.</p>
                 </a>
             </div>
+            }
 
+            @if (Model.CanManageBilling)
+            {
             <div class="col-md-6 col-xl-6">
                 <a asp-page="/Admin/Invoices" class="admin-module-card h-100">
                     <div class="d-flex align-items-center gap-3 mb-2">
@@ -330,6 +375,39 @@
                     <p class="small text-muted mb-0">Xem điểm đánh giá sao, duyệt hiển thị nhận xét lên trang chủ và phản hồi ý kiến khách hàng.</p>
                 </a>
             </div>
+            }
+
+            @if (Model.CanManageServices)
+            {
+            <div class="col-md-6 col-xl-4">
+                <a asp-page="/Admin/Services" class="admin-module-card h-100">
+                    <div class="d-flex align-items-center gap-3 mb-2"><div class="admin-module-icon"><i class="bi bi-concierge-bell"></i></div><h6 class="fw-bold mb-0">Quản lý dịch vụ</h6></div>
+                    <p class="small text-muted mb-0">Danh mục dịch vụ và dịch vụ phát sinh trong kỳ lưu trú.</p>
+                </a>
+            </div>
+            }
+            @if (Model.CanManageRooms)
+            {
+            <div class="col-md-6 col-xl-4">
+                <a asp-page="/Admin/Rooms" class="admin-module-card h-100"><div class="d-flex align-items-center gap-3 mb-2"><div class="admin-module-icon"><i class="bi bi-door-open"></i></div><h6 class="fw-bold mb-0">Quản lý phòng</h6></div><p class="small text-muted mb-0">Sơ đồ phòng, loại phòng, giá và tình trạng bảo trì.</p></a>
+            </div>
+            }
+            @if (Model.CanManageEmployees)
+            {
+            <div class="col-md-6 col-xl-4"><a asp-page="/Admin/Employees" class="admin-module-card h-100"><div class="d-flex align-items-center gap-3 mb-2"><div class="admin-module-icon"><i class="bi bi-person-workspace"></i></div><h6 class="fw-bold mb-0">Quản lý nhân viên</h6></div><p class="small text-muted mb-0">Hồ sơ, phòng ban và chức vụ nhân viên.</p></a></div>
+            }
+            @if (Model.CanManageAccounts)
+            {
+            <div class="col-md-6 col-xl-4"><a asp-page="/Admin/Accounts" class="admin-module-card h-100"><div class="d-flex align-items-center gap-3 mb-2"><div class="admin-module-icon"><i class="bi bi-person-lock"></i></div><h6 class="fw-bold mb-0">Quản lý tài khoản</h6></div><p class="small text-muted mb-0">Tài khoản đăng nhập và trạng thái truy cập.</p></a></div>
+            }
+            @if (Model.CanManageRoles)
+            {
+            <div class="col-md-6 col-xl-4"><a asp-page="/Admin/Roles" class="admin-module-card h-100"><div class="d-flex align-items-center gap-3 mb-2"><div class="admin-module-icon"><i class="bi bi-shield-lock"></i></div><h6 class="fw-bold mb-0">Vai trò & quyền</h6></div><p class="small text-muted mb-0">Cấu hình quyền truy cập của từng vai trò.</p></a></div>
+            }
+            @if (Model.CanViewReports)
+            {
+            <div class="col-md-6 col-xl-4"><a asp-page="/Admin/Reports" class="admin-module-card h-100"><div class="d-flex align-items-center gap-3 mb-2"><div class="admin-module-icon"><i class="bi bi-graph-up"></i></div><h6 class="fw-bold mb-0">Báo cáo thống kê</h6></div><p class="small text-muted mb-0">Theo dõi công suất phòng và tổng hợp doanh thu.</p></a></div>
+            }
         </div>
     </div>
 </div>

@@ -259,7 +259,6 @@ public class AccountsModel(HotelDbContext db, AuthService authService) : PageMod
         var allAccounts = await db.Accounts
             .Include(a => a.Role)
             .Include(a => a.Employee)
-            .Include(a => a.Customer)
             .OrderBy(a => a.Id)
             .ToListAsync();
 

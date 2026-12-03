@@ -44,10 +44,18 @@ public class ServicesModel(StayServiceStore store) : PageModel
 
     public IActionResult OnPostDeleteCategory(int id)
     {
-        if (!store.DeleteCategory(id, out var error))
+        var category = store.GetCategories().FirstOrDefault(item => item.Id == id);
+        if (category == null)
+            TempData["Error"] = "Không tìm thấy loại dịch vụ.";
+        else if (category.IsActive)
+        {
+            if (store.SetCategoryActive(id, false, out var hideError)) TempData["Message"] = "Đã ẩn loại dịch vụ.";
+            else TempData["Error"] = hideError ?? "Không thể ẩn loại dịch vụ.";
+        }
+        else if (!store.DeleteCategory(id, out var error))
             TempData["Error"] = error ?? "Không thể xóa loại dịch vụ.";
         else
-            TempData["Message"] = "Đã xóa loại dịch vụ.";
+            TempData["Message"] = "Đã xóa hẳn loại dịch vụ.";
 
         return RedirectToPage(new { Tab = "categories" });
     }
@@ -67,10 +75,18 @@ public class ServicesModel(StayServiceStore store) : PageModel
 
     public IActionResult OnPostDeleteService(int id)
     {
-        if (!store.DeleteService(id, out var error))
+        var service = store.GetServices().FirstOrDefault(item => item.Id == id);
+        if (service == null)
+            TempData["Error"] = "Không tìm thấy dịch vụ.";
+        else if (service.IsActive)
+        {
+            if (store.SetServiceActive(id, false, out var hideError)) TempData["Message"] = "Đã ẩn dịch vụ khỏi danh mục đang cung cấp.";
+            else TempData["Error"] = hideError ?? "Không thể ẩn dịch vụ.";
+        }
+        else if (!store.DeleteService(id, out var error))
             TempData["Error"] = error ?? "Không thể xóa dịch vụ.";
         else
-            TempData["Message"] = "Đã xóa dịch vụ khỏi danh mục.";
+            TempData["Message"] = "Đã xóa hẳn dịch vụ.";
 
         return RedirectToPage(new { Tab = "catalog", CategoryFilter, Search });
     }

@@ -210,7 +210,7 @@
                                 <tr>
                                     <th>Tài khoản</th>
                                     <th>Vai trò</th>
-                                    <th>Đối tượng</th>
+                                    <th>Nhân viên</th>
                                     <th>Trạng thái</th>
                                     <th>Đăng nhập cuối</th>
                                     <th class="text-end">Thao tác</th>
@@ -232,17 +232,16 @@
                                             <span class="badge @(acc.Role?.Code == "ADMIN" ? "bg-dark text-warning" : "bg-warning-subtle text-warning-emphasis border border-warning-subtle") rounded-pill px-2 py-1">
                                                 @(acc.Role?.Name ?? "Chưa gán")
                                             </span>
+                                            @if (acc.Employee != null)
+                                            {
+                                                <div class="small text-muted mt-1">@acc.Employee.Department · @acc.Employee.Position</div>
+                                            }
                                         </td>
                                         <td>
                                             @if (acc.Employee != null)
                                             {
                                                 <span class="fw-semibold">@acc.Employee.EmployeeCode</span>
-                                                <div class="text-muted" style="font-size: 0.75rem;">@acc.Employee.Department</div>
-                                            }
-                                            else if (acc.Customer != null)
-                                            {
-                                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill">Khách hàng</span>
-                                                <div class="text-muted" style="font-size: 0.75rem;">@acc.Customer.Phone</div>
+                                                <div class="text-muted" style="font-size: 0.75rem;">@acc.Employee.Department · @acc.Employee.Position</div>
                                             }
                                             else
                                             {

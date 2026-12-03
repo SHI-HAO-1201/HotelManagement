@@ -42,11 +42,12 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
     }
 
     public Booking? CreateBooking(string name, string phone, string? email, DateTime checkIn,
-        DateTime checkOut, IReadOnlyCollection<int> rooms, string? note, out string? error)
+        DateTime checkOut, IReadOnlyCollection<int> rooms, string? note, out string? error, out string? warning)
     {
         lock (_sync)
         {
             error = null;
+            warning = null;
             if (checkIn.Date < DateTime.Today || checkOut.Date <= checkIn.Date)
             { error = "Ngày nhận phòng phải từ hôm nay và ngày trả phòng phải sau ngày nhận phòng."; return null; }
             var roomMap = HotelRoomCatalog.GetIndividualHotelRooms().ToDictionary(r => int.Parse(r.RoomNumber));
@@ -66,6 +67,23 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
                 .Select(stay => stay.RoomNumber).ToHashSet());
             if (rooms.Any(conflictingRooms.Contains))
             { error = "Một hoặc nhiều phòng vừa được đặt trong khoảng ngày này. Vui lòng chọn phòng khác."; return null; }
+
+            var now = DateTime.UtcNow;
+            var adjacentStays = db.Stays.AsNoTracking().Include(stay => stay.Guests)
+                .Where(stay => rooms.Contains(stay.RoomNumber)
+                    && ((stay.Status == "CheckedOut" && stay.CleaningUntil > now && stay.ActualCheckOut.HasValue)
+                        || (stay.Status == "CheckedIn" && stay.ExpectedCheckOut == checkIn.Date)))
+                .ToList()
+                .Where(stay => stay.Status == "CheckedIn" || stay.ActualCheckOut!.Value.ToLocalTime().Date == checkIn.Date)
+                .ToList();
+            if (adjacentStays.Count > 0)
+            {
+                var roomList = string.Join(", ", adjacentStays.Select(stay => stay.RoomNumber));
+                var durations = adjacentStays.Select(stay => stay.CleaningUntil.HasValue
+                    ? $"phòng {stay.RoomNumber} dự kiến dọn xong lúc {stay.CleaningUntil.Value.ToLocalTime():HH:mm}"
+                    : $"phòng {stay.RoomNumber} sẽ cần khoảng {Math.Clamp(15 + 10 * (Math.Max(1, stay.Guests.Count) - 1), 15, 60)} phút dọn sau khi khách trả");
+                warning = $"Phòng {roomList} có lượt lưu trú liền trước, nên có thể cần chờ dọn phòng. Đặt phòng vẫn được ghi nhận; {string.Join("; ", durations)}.";
+            }
 
             var customer = db.Customers.FirstOrDefault(c => c.Phone == phone.Trim() ||
                 (!string.IsNullOrWhiteSpace(email) && c.Email == email.Trim()));

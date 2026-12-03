@@ -28,6 +28,7 @@ public class BillingController(BillingStore store) : ControllerBase
             request?.Discount ?? 0m,
             request?.TaxRate ?? 0.08m,
             request?.Note,
+            request?.IdentityNumber,
             out var error);
 
         return invoice == null
@@ -94,7 +95,7 @@ public class BillingController(BillingStore store) : ControllerBase
     }
 }
 
-public record CheckoutInvoiceRequest(decimal Discount = 0m, decimal TaxRate = 0.08m, [StringLength(500)] string? Note = null);
+public record CheckoutInvoiceRequest(decimal Discount = 0m, decimal TaxRate = 0.08m, [StringLength(500)] string? Note = null, string? IdentityNumber = null);
 public record CreatePaymentRequest(
     int InvoiceId,
     [Range(1, 1000000000)] decimal Amount,

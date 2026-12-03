@@ -136,7 +136,13 @@
                             </div>
                             <div class="col-6">
                                 <label class="form-label small fw-semibold">Chức vụ *</label>
-                                <input asp-for="Input.Position" class="form-control" placeholder="Lễ tân, Kế toán..." required />
+                                <select asp-for="Input.Position" class="form-select" id="employeePosition" required>
+                                    <option value="">Chọn chức vụ</option>
+                                    @foreach (var position in Model.PositionOptions)
+                                    {
+                                        <option value="@position.Name" data-department="@position.Department">@position.Name (@position.Department)</option>
+                                    }
+                                </select>
                             </div>
                         </div>
 
@@ -201,6 +207,7 @@
                                 <option value="Active" selected="@(Model.FilterStatus == "Active")">Đang làm</option>
                                 <option value="OnLeave" selected="@(Model.FilterStatus == "OnLeave")">Tạm nghỉ</option>
                                 <option value="Resigned" selected="@(Model.FilterStatus == "Resigned")">Nghỉ việc</option>
+                                <option value="Hidden" selected="@(Model.FilterStatus == "Hidden")">Đã ẩn</option>
                             </select>
                         </div>
                         <div class="col-md-2 d-flex gap-1">
@@ -262,17 +269,17 @@
                                         </td>
                                         <td>
                                             <span class="badge @(emp.Status == "Active" ? "bg-success-subtle text-success border border-success-subtle" : emp.Status == "OnLeave" ? "bg-warning-subtle text-warning-emphasis border border-warning-subtle" : "bg-secondary-subtle text-secondary") rounded-pill">
-                                                @(emp.Status switch { "Active" => "Đang làm việc", "OnLeave" => "Tạm nghỉ", _ => "Nghỉ việc" })
+                                                @(emp.Status switch { "Active" => "Đang làm việc", "OnLeave" => "Tạm nghỉ", "Hidden" => "Đã ẩn", _ => "Nghỉ việc" })
                                             </span>
                                         </td>
                                         <td class="text-end text-nowrap">
                                             <a asp-page="/Admin/Employees" asp-route-editId="@emp.Id" class="btn btn-sm btn-outline-primary" title="Sửa">
                                                 <i class="bi bi-pencil-square"></i>
                                             </a>
-                                            <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('Xác nhận xóa nhân viên @emp.FullName?');">
+                                            <form method="post" asp-page-handler="Delete" class="d-inline" onsubmit="return confirm('@(emp.Status == "Hidden" ? "Xóa hẳn" : "Ẩn") hồ sơ nhân viên @emp.FullName?');">
                                                 <input type="hidden" name="id" value="@emp.Id" />
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
-                                                    <i class="bi bi-trash"></i>
+                                                <button type="submit" class="btn btn-sm @(emp.Status == "Hidden" ? "btn-danger" : "btn-outline-secondary")" title="@(emp.Status == "Hidden" ? "Xóa hẳn" : "Ẩn")">
+                                                    <i class="bi @(emp.Status == "Hidden" ? "bi-trash" : "bi-eye-slash")"></i>
                                                 </button>
                                             </form>
                                         </td>
@@ -292,3 +299,19 @@
         </div>
     </div>
 </div>
+<script>
+    (() => {
+        const department = document.getElementById('Input_Department');
+        const position = document.getElementById('employeePosition');
+        if (!department || !position) return;
+        const filterPositions = () => {
+            for (const option of position.options) {
+                if (!option.value) continue;
+                option.hidden = option.dataset.department !== department.value;
+                if (option.selected && option.hidden) position.value = '';
+            }
+        };
+        department.addEventListener('change', filterPositions);
+        filterPositions();
+    })();
+</script>

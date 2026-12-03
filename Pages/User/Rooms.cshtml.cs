@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using HotelManagement.Data;
+using HotelManagement.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.User;
@@ -55,7 +56,7 @@ var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut
                 && (price.EffectiveTo == null || price.EffectiveTo >= CheckIn.Date))
             .ToListAsync();
         RoomPricing.ApplySeasonalRates(allRooms, seasonalRates, CheckIn);
-        var storedRooms = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems).ToDictionaryAsync(room => room.RoomNumber);
+        var storedRooms = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems.Where(item => item.Status == RoomInventoryStatus.Installed)).ToDictionaryAsync(room => room.RoomNumber);
         foreach (var room in allRooms)
         {
             var roomNumber = int.Parse(room.RoomNumber);

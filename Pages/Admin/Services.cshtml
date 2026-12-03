@@ -206,8 +206,8 @@
                                                 </a>
                                                 <form method="post" asp-page-handler="DeleteService" class="d-inline">
                                                     <input type="hidden" name="id" value="@svc.Id" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xóa dịch vụ @svc.Name?');">
-                                                        <i class="bi bi-trash"></i>
+                                                    <button type="submit" class="btn btn-sm @(svc.IsActive ? "btn-outline-secondary" : "btn-danger")" onclick="return confirm('@(svc.IsActive ? "Ẩn" : "Xóa hẳn") dịch vụ @svc.Name?');" title="@(svc.IsActive ? "Ẩn" : "Xóa hẳn")">
+                                                        <i class="bi @(svc.IsActive ? "bi-eye-slash" : "bi-trash")"></i>
                                                     </button>
                                                 </form>
                                             </td>
@@ -293,8 +293,8 @@
                                                 </a>
                                                 <form method="post" asp-page-handler="DeleteCategory" class="d-inline">
                                                     <input type="hidden" name="id" value="@cat.Id" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xóa loại dịch vụ @cat.Name?');">
-                                                        <i class="bi bi-trash"></i>
+                                                    <button type="submit" class="btn btn-sm @(cat.IsActive ? "btn-outline-secondary" : "btn-danger")" onclick="return confirm('@(cat.IsActive ? "Ẩn" : "Xóa hẳn") loại dịch vụ @cat.Name?');" title="@(cat.IsActive ? "Ẩn" : "Xóa hẳn")">
+                                                        <i class="bi @(cat.IsActive ? "bi-eye-slash" : "bi-trash")"></i>
                                                     </button>
                                                 </form>
                                             </td>

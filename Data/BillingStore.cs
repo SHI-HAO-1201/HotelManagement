@@ -244,7 +244,7 @@ public class BillingStore
         }
     }
 
-    public Invoice? CheckoutAndCreateInvoice(int stayId, decimal discount, decimal taxRate, string? note, out string? error)
+    public Invoice? CheckoutAndCreateInvoice(int stayId, decimal discount, decimal taxRate, string? note, string? identityNumber, out string? error)
     {
         error = null;
         var stay = _stayStore.GetStayById(stayId);
@@ -256,7 +256,7 @@ public class BillingStore
 
         if (stay.Status != "CheckedOut")
         {
-            if (!_stayStore.CheckOut(stayId, out var checkoutErr))
+            if (!_stayStore.CheckOut(stayId, identityNumber, out var checkoutErr, out _))
             {
                 error = checkoutErr;
                 return null;

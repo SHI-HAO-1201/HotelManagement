@@ -40,6 +40,13 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
+    @if (TempData["Warning"] is string warning)
+    {
+        <div class="alert alert-warning alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-clock-history me-2"></i>@warning
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
     <!-- 4 KPI Cards -->
     <div class="row g-3 mb-4">
@@ -138,7 +145,7 @@
                                                 {
                                                     <form method="post" asp-page-handler="CheckInBooking" class="d-flex justify-content-end gap-1">
                                                         <input type="hidden" name="bookingId" value="@item.Booking.Id" />
-                                                        <input type="text" name="primaryIdentityNumber" class="form-control form-control-sm" style="max-width: 135px;" placeholder="CCCD/Hộ chiếu" />
+                                                        <input type="text" name="primaryIdentityNumber" class="form-control form-control-sm" style="max-width: 155px;" placeholder="CCCD/Hộ chiếu *" required />
                                                         <button class="btn btn-sm btn-warning fw-semibold text-dark text-nowrap">
                                                             <i class="bi bi-box-arrow-in-right me-1"></i>Nhận phòng
                                                         </button>
@@ -280,6 +287,14 @@
                                     @if (stay.ActualCheckOut.HasValue)
                                     {
                                         <div class="text-muted">Trả: @stay.ActualCheckOut.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                        @if (stay.CleaningUntil > DateTime.UtcNow)
+                                        {
+                                            <div class="text-info-emphasis">Đang dọn · xong khoảng @stay.CleaningUntil.Value.ToLocalTime().ToString("HH:mm")</div>
+                                        }
+                                        else if (stay.CleaningUntil.HasValue)
+                                        {
+                                            <div class="text-success">Đã dọn xong</div>
+                                        }
                                     }
                                     else
                                     {
@@ -304,7 +319,7 @@
                                     }
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <a asp-page="/Admin/Stays" asp-route-stayId="@stay.Id" asp-route-statusFilter="@Model.StatusFilter" asp-route-search="@Model.Search"
+                                    <a asp-page="/Admin/Stays" asp-route-stayId="@stay.Id" asp-route-statusFilter="@Model.StatusFilter" asp-route-search="@Model.Search" asp-fragment="stay-details"
                                        class="btn btn-sm @(isSelected ? "btn-dark" : "btn-outline-dark")">
                                         <i class="bi bi-eye me-1"></i>Chi tiết
                                     </a>
@@ -312,7 +327,8 @@
                                     {
                                         <form method="post" asp-page-handler="CheckOut" class="d-inline">
                                             <input type="hidden" name="id" value="@stay.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xác nhận trả phòng @stay.RoomNumber (@stay.StayCode)?');">
+                                            <input type="text" name="identityNumber" class="form-control form-control-sm d-inline-block me-1" style="width: 150px;" placeholder="CCCD/Hộ chiếu *" aria-label="CCCD hoặc hộ chiếu khách đại diện" required />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Đối chiếu CCCD/hộ chiếu và xác nhận trả phòng @stay.RoomNumber (@stay.StayCode)?');">
                                                 Trả phòng
                                             </button>
                                         </form>
@@ -340,7 +356,7 @@
         var roomSubtotal = nights * stay.PricePerNight;
         var serviceSubtotal = stay.ServiceUsages.Where(u => u.Status != "Cancelled").Sum(u => u.TotalPrice);
 
-        <div class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d4af37 !important;">
+        <div id="stay-details" class="card border-0 rounded-4 shadow-sm mb-4" style="border: 1.5px solid #d4af37 !important;">
             <div class="card-header bg-dark text-white rounded-top-4 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <span class="badge bg-warning text-dark fw-bold me-2">PHÒNG @stay.RoomNumber</span>

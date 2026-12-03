@@ -50,15 +50,10 @@ public class LoginModel(AuthService authService) : PageModel
                 ExpiresUtc = Input.RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : DateTimeOffset.UtcNow.AddHours(8)
             });
 
-        var isStaff = principal.HasPermission(PermissionConstants.DashboardView);
-
         if (!string.IsNullOrWhiteSpace(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
-        {
-            if (isStaff || !ReturnUrl.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase))
-                return LocalRedirect(ReturnUrl);
-        }
+            return LocalRedirect(ReturnUrl);
 
-        return isStaff ? RedirectToPage("/Admin/Index") : RedirectToPage("/User/Index");
+        return RedirectToPage("/Admin/Index");
     }
 
     public async Task<IActionResult> OnPostLogoutAsync()

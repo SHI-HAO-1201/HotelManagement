@@ -43,9 +43,11 @@ public class StaysController(StayServiceStore store) : ControllerBase
     }
 
     [HttpPost("{id:int}/checkout")]
-    public IActionResult CheckOut(int id)
+    public IActionResult CheckOut(int id, [FromBody] CheckoutStayRequest? request)
     {
-        return store.CheckOut(id, out var error) ? NoContent() : BadRequest(new { message = error });
+        if (!store.CheckOut(id, request?.IdentityNumber, out var error, out var warning)) return BadRequest(new { message = error });
+        if (!string.IsNullOrWhiteSpace(warning)) Response.Headers["X-Cleaning-Warning"] = "true";
+        return NoContent();
     }
 
     // ---- KhachLuuTru (Stay Guests) ----
@@ -96,6 +98,8 @@ public class StaysController(StayServiceStore store) : ControllerBase
         return store.DeleteGuest(stayId, guestId, out var error) ? NoContent() : BadRequest(new { message = error });
     }
 }
+
+public record CheckoutStayRequest([System.ComponentModel.DataAnnotations.Required] string IdentityNumber);
 
 public record CheckInBookingRequest(int BookingId, int? RoomNumber, [StringLength(30)] string? PrimaryIdentityNumber, [StringLength(500)] string? Note);
 public record CheckInWalkInRequest([Required, StringLength(120)] string FullName, [Required, Phone, StringLength(20)] string Phone,

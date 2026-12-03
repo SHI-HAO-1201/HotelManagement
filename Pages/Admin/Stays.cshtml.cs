@@ -63,12 +63,15 @@ public class StaysModel(StayServiceStore store) : PageModel
         return RedirectToPage(new { StatusFilter, Search, StayId = created.Id });
     }
 
-    public IActionResult OnPostCheckOut(int id)
+    public IActionResult OnPostCheckOut(int id, string identityNumber)
     {
-        if (!store.CheckOut(id, out var error))
+        if (!store.CheckOut(id, identityNumber, out var error, out var warning))
             TempData["Error"] = error ?? "Không thể trả phòng.";
         else
+        {
             TempData["Message"] = "Đã hoàn tất thủ tục trả phòng (Check-out).";
+            if (warning is not null) TempData["Warning"] = warning;
+        }
 
         return RedirectToPage(new { StatusFilter, Search, StayId = id });
     }
@@ -151,6 +154,7 @@ public class StaysModel(StayServiceStore store) : PageModel
         PendingBookings = store.GetPendingCheckInBookings();
 
         var occupied = store.GetOccupiedRoomNumbers();
+        occupied.UnionWith(store.GetCleaningRoomNumbers());
         occupied.UnionWith(store.GetRoomNumbersUnderMaintenance());
         AvailableRooms = HotelRoomCatalog.GetIndividualHotelRooms()
             .Where(r => !occupied.Contains(int.Parse(r.RoomNumber)))
