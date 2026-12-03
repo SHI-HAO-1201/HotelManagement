@@ -465,7 +465,7 @@ public class BillingStore
     }
 
     public ServiceReview AddReview(string stayCode, string customerName, string? phone,
-        int roomRating, int serviceRating, int overallRating, string comment, out string? error)
+        int roomRating, int serviceRating, int overallRating, string comment, out string? error, int? roomNumber = null)
     {
         error = null;
         Stay? matchedStay = null;
@@ -493,7 +493,7 @@ public class BillingStore
                     ? (matchedStay?.PrimaryGuestName ?? "Khách hàng")
                     : customerName.Trim(),
                 CustomerPhone = string.IsNullOrWhiteSpace(phone) ? matchedStay?.PrimaryGuestPhone : phone.Trim(),
-                RoomNumber = matchedStay?.RoomNumber,
+                RoomNumber = matchedStay?.RoomNumber ?? roomNumber,
                 RoomRating = Math.Clamp(roomRating, 1, 5),
                 ServiceRating = Math.Clamp(serviceRating, 1, 5),
                 OverallRating = Math.Clamp(overallRating, 1, 5),

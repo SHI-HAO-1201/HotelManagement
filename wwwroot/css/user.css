@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     --hotel-navy: #0b1120;
     --hotel-gold: #eab308;
     --hotel-gold-bright: #fde047;
@@ -213,16 +213,15 @@ main.page-enter {
     position: relative;
     overflow: hidden;
     background:
-        radial-gradient(circle at 82% 22%, rgba(234, 179, 8, 0.26), transparent 45%),
-        radial-gradient(circle at 12% 85%, rgba(59, 130, 246, 0.15), transparent 42%),
-        linear-gradient(125deg, #070b14 0%, #111c33 58%, #1e293b 100%);
+        linear-gradient(125deg, rgba(7, 11, 20, 0.84) 0%, rgba(17, 28, 51, 0.72) 55%, rgba(30, 41, 59, 0.65) 100%),
+        url('/images/hero-resort.jpg') center/cover no-repeat;
     color: #ffffff;
     padding: 5.5rem 0 7.8rem;
     border-bottom: 2px solid rgba(212, 175, 55, 0.4);
 }
 
 .room-list-hero {
-    padding-bottom: 10.5rem;
+    padding-bottom: 6.5rem !important;
 }
 
 .hero-luxury::before {
@@ -417,15 +416,21 @@ main.page-enter {
 }
 
 .suite-visual-1 {
-    background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+    background:
+        linear-gradient(180deg, rgba(9, 14, 26, 0.35) 0%, rgba(15, 23, 42, 0.85) 100%),
+        url('/images/room-city.jpg') center/cover no-repeat;
 }
 
 .suite-visual-2 {
-    background: linear-gradient(135deg, #18181b 0%, #92400e 100%);
+    background:
+        linear-gradient(180deg, rgba(24, 24, 27, 0.32) 0%, rgba(92, 42, 14, 0.84) 100%),
+        url('/images/room-ocean.jpg') center/cover no-repeat;
 }
 
 .suite-visual-3 {
-    background: linear-gradient(135deg, #090d16 0%, #3730a3 60%, #854d0e 100%);
+    background:
+        linear-gradient(180deg, rgba(9, 13, 22, 0.35) 0%, rgba(30, 27, 75, 0.84) 100%),
+        url('/images/hero-resort.jpg') center/cover no-repeat;
 }
 
 .suite-meta {
@@ -479,8 +484,8 @@ main.page-enter {
 
 .vip-banner {
     background:
-        radial-gradient(circle at 90% 20%, rgba(234, 179, 8, 0.22), transparent 45%),
-        linear-gradient(120deg, #0b1120, #1e293b);
+        linear-gradient(120deg, rgba(11, 17, 32, 0.88), rgba(30, 41, 59, 0.78)),
+        url('/images/hero-resort.jpg') center/cover no-repeat;
     color: #ffffff;
     border-radius: 1.3rem;
     border: 2px solid var(--hotel-gold-line);
@@ -520,9 +525,9 @@ main.page-enter {
 }
 /* ================= DANH SÁCH PHÒNG CHI TIẾT ================= */
 .room-catalog-section {
-    max-width: 2300px;
+    max-width: 1240px;
     margin-inline: auto;
-    padding-inline: clamp(1rem, 3vw, 3rem);
+    padding-inline: clamp(1rem, 2vw, 1.5rem);
 }
 
 .room-catalog-card {
@@ -543,8 +548,8 @@ main.page-enter {
 }
 
 .room-catalog-visual {
-    min-height: 360px;
-    padding: 2rem;
+    min-height: 240px;
+    padding: 1.35rem;
     color: #ffffff;
     display: flex;
     flex-direction: column;
@@ -821,4 +826,98 @@ body.room-inventory-open { overflow: hidden; }
         border-right: none;
         border-bottom: 2px solid var(--hotel-gold-line);
     }
+}
+
+/* ================= CHỌN HẠNG PHÒNG TRANG ĐẶT PHÒNG ================= */
+.room-type-selector-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 0.75rem;
+}
+
+.room-type-pill {
+    display: flex;
+    flex-direction: column;
+    padding: 0.85rem 1rem;
+    border-radius: 0.9rem;
+    background: #ffffff;
+    border: 1.5px solid #dfd7c8;
+    text-decoration: none;
+    color: #0f172a;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.room-type-pill:hover {
+    transform: translateY(-2px);
+    border-color: #d4af37;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
+    color: #0f172a;
+}
+
+.room-type-pill.active {
+    background: linear-gradient(135deg, #090e1a 0%, #16223c 100%);
+    border-color: #d4af37;
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgba(9, 14, 26, 0.22);
+}
+
+.room-type-pill.sold-out {
+    opacity: 0.65;
+}
+
+.room-type-pill-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(234, 179, 8, 0.18);
+    color: #92400e;
+}
+
+.room-type-pill.active .room-type-pill-badge {
+    background: #eab308;
+    color: #090e1a;
+}
+
+.room-type-pill-status {
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.room-type-pill-status.available {
+    color: #15803d;
+}
+
+.room-type-pill.active .room-type-pill-status.available {
+    color: #86efac;
+}
+
+.room-type-pill-status.unavailable {
+    color: #dc2626;
+}
+
+.room-type-pill-name {
+    font-weight: 700;
+    font-size: 0.92rem;
+    line-height: 1.25;
+    margin-bottom: 0.2rem;
+}
+
+.room-type-pill-price {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #b45309;
+}
+
+.room-type-pill.active .room-type-pill-price {
+    color: #facc15;
+}
+
+.room-type-pill-price span {
+    font-weight: 400;
+    font-size: 0.78rem;
+    opacity: 0.75;
 }

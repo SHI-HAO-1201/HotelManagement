@@ -41,6 +41,12 @@ public class LoginModel(AuthService authService) : PageModel
             return Page();
         }
 
+        if (!principal.HasPermission(PermissionConstants.DashboardView))
+        {
+            ErrorMessage = "Tài khoản khách hàng không có quyền đăng nhập vào cổng quản trị.";
+            return Page();
+        }
+
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             principal,

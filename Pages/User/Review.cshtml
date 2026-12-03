@@ -1,123 +1,145 @@
 @page
 @model HotelManagement.Pages.User.ReviewModel
 @{
-    ViewData["Title"] = "Đánh giá chất lượng dịch vụ";
+    ViewData["Title"] = "Đánh giá phòng đã lưu trú";
 }
 
 <div class="container py-5">
     <div class="mb-4">
-        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-2 mb-2">AURELIA GRAND • CHẤT LƯỢNG DỊCH VỤ</span>
-        <h1 class="h2 fw-bold mb-1">Đánh giá trải nghiệm lưu trú &amp; dịch vụ</h1>
-        <p class="text-muted mb-0">Chia sẻ cảm nhận của bạn về phòng nghỉ và các dịch vụ tại Aurelia Grand Hotel.</p>
+        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-2 mb-2">AURELIA GRAND • ĐÁNH GIÁ DỊCH VỤ</span>
+        <h1 class="h2 fw-bold mb-1">Phòng bạn đã từng ở &amp; Đánh giá</h1>
+        <p class="text-muted mb-0">Chọn phòng bạn đã lưu trú để gửi đánh giá chất lượng phòng nghỉ và dịch vụ.</p>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.FlashMessage))
     {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
             <i class="bi bi-check-circle me-2"></i>@Model.FlashMessage
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
     @if (!string.IsNullOrWhiteSpace(Model.FlashError))
     {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
             <i class="bi bi-exclamation-triangle me-2"></i>@Model.FlashError
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
 
-    <div class="row g-4">
-        <!-- Form gửi đánh giá -->
-        <div class="col-lg-5">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-pencil-square text-warning me-2"></i>Gửi đánh giá mới</h2>
-                    <form method="post">
-                        <div class="mb-3">
-                            <label asp-for="Input.StayCode" class="form-label small fw-semibold">Mã lưu trú (nếu có)</label>
-                            <input asp-for="Input.StayCode" list="stayCodeHints" class="form-control" placeholder="VD: ST2611300001" />
-                            <datalist id="stayCodeHints">
-                                @foreach (var s in Model.RecentStays)
-                                {
-                                    <option value="@s.StayCode">@s.PrimaryGuestName - Phòng @s.RoomNumber</option>
-                                }
-                            </datalist>
-                        </div>
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-sm-7">
-                                <label asp-for="Input.CustomerName" class="form-label small fw-semibold">Họ và tên *</label>
-                                <input asp-for="Input.CustomerName" class="form-control" placeholder="Nguyễn Văn A" />
-                                <span asp-validation-for="Input.CustomerName" class="text-danger small"></span>
-                            </div>
-                            <div class="col-sm-5">
-                                <label asp-for="Input.CustomerPhone" class="form-label small fw-semibold">Số điện thoại</label>
-                                <input asp-for="Input.CustomerPhone" class="form-control" placeholder="090..." />
-                            </div>
-                        </div>
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-4">
-                                <label asp-for="Input.RoomRating" class="form-label small fw-semibold">Phòng nghỉ</label>
-                                <select asp-for="Input.RoomRating" class="form-select">
-                                    <option value="5">5 ★ Tuyệt vời</option>
-                                    <option value="4">4 ★ Tốt</option>
-                                    <option value="3">3 ★ Bình thường</option>
-                                    <option value="2">2 ★ Tạm được</option>
-                                    <option value="1">1 ★ Kém</option>
-                                </select>
-                            </div>
-                            <div class="col-4">
-                                <label asp-for="Input.ServiceRating" class="form-label small fw-semibold">Dịch vụ</label>
-                                <select asp-for="Input.ServiceRating" class="form-select">
-                                    <option value="5">5 ★ Tuyệt vời</option>
-                                    <option value="4">4 ★ Tốt</option>
-                                    <option value="3">3 ★ Bình thường</option>
-                                    <option value="2">2 ★ Tạm được</option>
-                                    <option value="1">1 ★ Kém</option>
-                                </select>
-                            </div>
-                            <div class="col-4">
-                                <label asp-for="Input.OverallRating" class="form-label small fw-semibold">Tổng thể</label>
-                                <select asp-for="Input.OverallRating" class="form-select">
-                                    <option value="5">5 ★</option>
-                                    <option value="4">4 ★</option>
-                                    <option value="3">3 ★</option>
-                                    <option value="2">2 ★</option>
-                                    <option value="1">1 ★</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Input.Comment" class="form-label small fw-semibold">Nhận xét của bạn *</label>
-                            <textarea asp-for="Input.Comment" rows="4" class="form-control" placeholder="Chia sẻ trải nghiệm của bạn về phòng, ẩm thực, spa hoặc nhân viên..."></textarea>
-                            <span asp-validation-for="Input.Comment" class="text-danger small"></span>
-                        </div>
-
-                        <button type="submit" class="btn btn-dark w-100 fw-semibold">
-                            <i class="bi bi-send me-2"></i>Gửi đánh giá
-                        </button>
-                    </form>
-                </div>
+    <!-- DANH SÁCH PHÒNG ĐÃ TỪNG Ở -->
+    <div class="card border-0 shadow-sm rounded-4 mb-5" style="border: 1px solid #e2ddd3 !important;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="h5 fw-bold mb-0">
+                    <i class="bi bi-door-open text-warning me-2"></i>Danh sách phòng đã từng lưu trú (@Model.StayedRooms.Count)
+                </h2>
+                <a asp-page="/User/Profile" asp-route-tab="bookings" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                    <i class="bi bi-clock-history me-1"></i>Xem lịch sử đặt phòng
+                </a>
             </div>
-        </div>
 
-        <!-- Danh sách đánh giá -->
-        <div class="col-lg-7">
-            <h2 class="h5 fw-bold mb-3">Đánh giá từ khách lưu trú (@Model.Reviews.Count)</h2>
-            @if (Model.Reviews.Count == 0)
+            @if (Model.StayedRooms.Count == 0)
             {
-                <div class="card border-0 shadow-sm p-4 text-center text-muted">
-                    Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ cảm nhận!
+                <div class="text-center py-4">
+                    <i class="bi bi-house-heart text-warning fs-1 mb-2"></i>
+                    <h6 class="fw-bold mb-1">Bạn chưa có phòng nào đã từng lưu trú</h6>
+                    <p class="text-muted small mb-3">Sau khi nhận phòng hoặc hoàn tất kỳ lưu trú tại Aurelia Grand Hotel, danh sách phòng sẽ hiển thị tại đây để bạn đánh giá.</p>
+                    <a asp-page="/User/Rooms" class="btn btn-dark text-warning btn-sm fw-semibold rounded-pill px-4">
+                        <i class="bi bi-search me-1"></i>Khám phá phòng ngay
+                    </a>
                 </div>
             }
             else
             {
-                <div class="d-flex flex-column gap-3">
-                    @foreach (var r in Model.Reviews)
+                <div class="row g-3">
+                    @foreach (var item in Model.StayedRooms)
                     {
-                        <div class="card border-0 shadow-sm">
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 rounded-4 border shadow-sm">
+                                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <span class="badge bg-dark text-warning rounded-pill px-3 py-1 mb-1">Phòng @item.RoomNumber</span>
+                                                <h5 class="fw-bold mb-0">@item.RoomType</h5>
+                                            </div>
+                                            <span class="badge @(item.IsCheckedOut ? "bg-success-subtle text-success" : "bg-primary-subtle text-primary") rounded-pill">
+                                                @item.Status
+                                            </span>
+                                        </div>
+
+                                        <div class="small text-muted mb-2">
+                                            <i class="bi bi-hash me-1"></i>Mã: <span class="fw-semibold text-dark">@item.StayCode</span>
+                                        </div>
+                                        <div class="small text-muted mb-3">
+                                            <i class="bi bi-calendar-range text-warning me-1"></i>
+                                            @item.CheckInDate.ToLocalTime().ToString("dd/MM/yyyy") → @item.CheckOutDate.ToLocalTime().ToString("dd/MM/yyyy")
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                                        @if (item.ExistingReview != null)
+                                        {
+                                            <div class="small">
+                                                <span class="text-warning fw-semibold">
+                                                    @for (int s = 1; s <= 5; s++)
+                                                    {
+                                                        <i class="bi @(s <= item.ExistingReview.OverallRating ? "bi-star-fill" : "bi-star")"></i>
+                                                    }
+                                                </span>
+                                                <div class="text-success" style="font-size: 0.75rem;">Đã đánh giá</div>
+                                            </div>
+                                            <button type="button"
+                                                    class="btn btn-outline-dark btn-sm rounded-pill px-3 open-review-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#reviewRoomModal"
+                                                    data-stay-code="@item.StayCode"
+                                                    data-room-number="@item.RoomNumber"
+                                                    data-room-type="@item.RoomType">
+                                                <i class="bi bi-pencil me-1"></i>Đánh giá thêm
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">Chưa đánh giá</span>
+                                            <button type="button"
+                                                    class="btn btn-warning text-dark fw-semibold btn-sm rounded-pill px-3 open-review-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#reviewRoomModal"
+                                                    data-stay-code="@item.StayCode"
+                                                    data-room-number="@item.RoomNumber"
+                                                    data-room-type="@item.RoomType">
+                                                <i class="bi bi-star-fill me-1"></i>Đánh giá
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- DANH SÁCH ĐÁNH GIÁ TỪ KHÁCH LƯU TRÚ -->
+    <div>
+        <h2 class="h5 fw-bold mb-3">
+            <i class="bi bi-chat-square-quote text-warning me-2"></i>Đánh giá từ khách lưu trú (@Model.Reviews.Count)
+        </h2>
+        @if (Model.Reviews.Count == 0)
+        {
+            <div class="card border-0 shadow-sm p-4 text-center text-muted rounded-4">
+                Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ cảm nhận!
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var r in Model.Reviews)
+                {
+                    <div class="col-lg-6">
+                        <div class="card border-0 shadow-sm rounded-4 h-100" style="border: 1px solid #e2ddd3 !important;">
                             <div class="card-body p-4">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <div>
@@ -139,7 +161,7 @@
                                     </div>
                                 </div>
 
-                                <p class="mb-0">@r.Comment</p>
+                                <p class="mb-0 small">@r.Comment</p>
 
                                 @if (!string.IsNullOrWhiteSpace(r.AdminReply))
                                 {
@@ -150,13 +172,91 @@
                                 }
                             </div>
                         </div>
-                    }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal gửi đánh giá cho phòng đã ở -->
+<div class="modal fade" id="reviewRoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #090e1a, #16223d);">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Đánh giá phòng đã lưu trú</h5>
+                    <small class="text-white-50" id="reviewModalRoomLabel"></small>
                 </div>
-            }
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                <div class="modal-body p-4">
+                    <input type="hidden" asp-for="Input.StayCode" id="reviewStayCode" />
+                    <input type="hidden" asp-for="Input.RoomNumber" id="reviewRoomNumber" />
+                    <input type="hidden" asp-for="Input.CustomerName" value="@Model.CurrentUserName" />
+                    <input type="hidden" asp-for="Input.CustomerPhone" value="@Model.CurrentUserPhone" />
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label asp-for="Input.RoomRating" class="form-label small fw-semibold">Phòng nghỉ</label>
+                            <select asp-for="Input.RoomRating" class="form-select">
+                                <option value="5">5 ★ Tuyệt vời</option>
+                                <option value="4">4 ★ Tốt</option>
+                                <option value="3">3 ★ Bình thường</option>
+                                <option value="2">2 ★ Tạm được</option>
+                                <option value="1">1 ★ Kém</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label asp-for="Input.ServiceRating" class="form-label small fw-semibold">Dịch vụ</label>
+                            <select asp-for="Input.ServiceRating" class="form-select">
+                                <option value="5">5 ★ Tuyệt vời</option>
+                                <option value="4">4 ★ Tốt</option>
+                                <option value="3">3 ★ Bình thường</option>
+                                <option value="2">2 ★ Tạm được</option>
+                                <option value="1">1 ★ Kém</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label asp-for="Input.OverallRating" class="form-label small fw-semibold">Tổng thể</label>
+                            <select asp-for="Input.OverallRating" class="form-select">
+                                <option value="5">5 ★</option>
+                                <option value="4">4 ★</option>
+                                <option value="3">3 ★</option>
+                                <option value="2">2 ★</option>
+                                <option value="1">1 ★</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-0">
+                        <label asp-for="Input.Comment" class="form-label small fw-semibold">Nhận xét của bạn *</label>
+                        <textarea asp-for="Input.Comment" rows="4" class="form-control"
+                                  placeholder="Chia sẻ cảm nhận về sự sạch sẽ, tiện nghi phòng, dịch vụ và đội ngũ nhân viên..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-dark text-warning fw-semibold rounded-pill px-4">
+                        <i class="bi bi-send me-1"></i>Gửi đánh giá
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.open-review-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('reviewStayCode').value = btn.dataset.stayCode || '';
+                document.getElementById('reviewRoomNumber').value = btn.dataset.roomNumber || '';
+                document.getElementById('reviewModalRoomLabel').textContent =
+                    'Phòng ' + btn.dataset.roomNumber + ' (' + btn.dataset.roomType + ') • Mã ' + btn.dataset.stayCode;
+            });
+        });
+    </script>
 }

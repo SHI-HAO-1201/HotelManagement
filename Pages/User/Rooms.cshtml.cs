@@ -27,6 +27,7 @@ public class RoomsModel(BookingStore bookingStore, HotelDbContext db, RoomMainte
     public string? SortBy { get; set; }
 
     public List<RoomCategoryItem> Rooms { get; set; } = new();
+    public List<RoomCategorySummary> CategorySummaries { get; set; } = new();
 
     public async Task OnGetAsync()
     {
@@ -97,6 +98,18 @@ var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut
         };
 
         Rooms = query.ToList();
+
+        CategorySummaries = Rooms
+            .GroupBy(r => r.Code, StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var rep = g.FirstOrDefault(r => r.IsAvailable) ?? g.First();
+                var floors = g.Select(r => r.Floor).Distinct().OrderBy(f => f).ToList();
+                var floorsText = floors.Count > 1 ? $"Tầng {floors.First()} – {floors.Last()}" : $"Tầng {floors.First()}";
+                return new RoomCategorySummary(rep, g.Count(r => r.IsAvailable), g.Count(), floorsText);
+            })
+            .ToList();
     }
 
+    public record RoomCategorySummary(RoomCategoryItem Representative, int AvailableCount, int TotalCount, string FloorsText);
 }

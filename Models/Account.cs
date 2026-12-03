@@ -26,6 +26,8 @@ public class Account
 
     public int? EmployeeId { get; set; }
 
+    public int? CustomerId { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTime? LastLoginAt { get; set; }
@@ -35,4 +37,6 @@ public class Account
     public Role? Role { get; set; }
 
     public Employee? Employee { get; set; }
+
+    public Customer? Customer { get; set; }
 }
