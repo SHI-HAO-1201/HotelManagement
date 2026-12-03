@@ -222,7 +222,7 @@ main.page-enter {
 }
 
 .room-list-hero {
-    padding-bottom: 10.5rem;
+    padding-bottom: 6.5rem !important;
 }
 
 .hero-luxury::before {
