@@ -111,14 +111,18 @@
                                                 @item.Booking.CheckIn.ToString("dd/MM") – @item.Booking.CheckOut.ToString("dd/MM/yyyy")
                                             </td>
                                             <td>
-                                                <span class="badge @(item.CanCheckIn ? "bg-success" : item.Booking.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">
+                                                <span class="badge @(item.CanCheckIn ? "bg-success" : item.HasUnavailableRooms ? "bg-warning text-dark" : item.Booking.Status == "Pending" ? "bg-warning text-dark" : "bg-secondary")">
                                                     @item.WorkflowStatus
                                                 </span>
                                             </td>
                                             <td>
                                                 @foreach (var r in item.RemainingRooms)
                                                 {
-                                                    <span class="badge bg-dark-subtle text-dark me-1">P.@r.RoomNumber (@r.RoomType)</span>
+                                                    var isOccupied = item.IsRoomOccupied(r.RoomNumber);
+                                                    var isUnderMaintenance = item.IsRoomUnderMaintenance(r.RoomNumber);
+                                                    <span class="badge @(isOccupied ? "bg-danger-subtle text-danger" : isUnderMaintenance ? "bg-warning-subtle text-dark" : "bg-dark-subtle text-dark") me-1">
+                                                        P.@r.RoomNumber (@r.RoomType)@(isOccupied ? " · Đang có khách" : isUnderMaintenance ? " · Đang dọn/bảo trì" : "")
+                                                    </span>
                                                 }
                                             </td>
                                             <td class="text-end">
