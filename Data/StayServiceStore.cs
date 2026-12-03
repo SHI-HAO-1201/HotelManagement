@@ -253,12 +253,17 @@ public class StayServiceStore
         var now = DateTime.UtcNow;
         using var db = _dbFactory.CreateDbContext();
         return db.Stays.AsNoTracking()
-            .Where(stay => stay.Status == "CheckedOut" && stay.CleaningUntil > now)
+            .Where(stay => stay.RoomNumber != 0 && stay.CleaningUntil > now)
             .Select(stay => stay.RoomNumber)
             .ToHashSet();
     }
 
-    public HashSet<int> GetRoomNumbersUnderMaintenance() => _bookingStore.GetRoomNumbersUnderMaintenance();
+    public HashSet<int> GetRoomNumbersUnderMaintenance()
+    {
+        var roomNumbers = _bookingStore.GetRoomNumbersUnderMaintenance();
+        roomNumbers.UnionWith(_roomMaintenanceStore.GetRoomNumbers());
+        return roomNumbers;
+    }
 
     public List<PendingBookingCheckIn> GetPendingCheckInBookings()
     {
@@ -275,13 +280,15 @@ public class StayServiceStore
             .GroupBy(x => x.BookingId).ToDictionary(g => g.Key, g => g.Select(x => x.RoomNumber).ToHashSet());
         var occupiedRooms = db.Stays.AsNoTracking().Where(s => s.Status == "CheckedIn")
             .Select(s => s.RoomNumber).ToHashSet();
-        var roomsUnderMaintenance = _bookingStore.GetRoomNumbersUnderMaintenance();
-        roomsUnderMaintenance.UnionWith(_roomMaintenanceStore.GetRoomNumbers());
+        var cleaningRooms = db.Stays.AsNoTracking()
+            .Where(s => s.RoomNumber != 0 && s.CleaningUntil > DateTime.UtcNow)
+            .Select(s => s.RoomNumber).ToHashSet();
+        var roomsUnderMaintenance = GetRoomNumbersUnderMaintenance();
         return bookings.Select(booking =>
         {
             var checkedIn = checkedInRooms.GetValueOrDefault(booking.Id) ?? new HashSet<int>();
             var remaining = booking.Details.Where(d => !checkedIn.Contains(d.RoomNumber)).ToList();
-            return remaining.Count == 0 ? null : new PendingBookingCheckIn(booking, remaining, occupiedRooms, roomsUnderMaintenance);
+            return remaining.Count == 0 ? null : new PendingBookingCheckIn(booking, remaining, occupiedRooms, roomsUnderMaintenance, cleaningRooms);
         }).Where(x => x != null).Cast<PendingBookingCheckIn>().ToList();
     }
 
@@ -294,7 +301,7 @@ public class StayServiceStore
         if (booking.CheckIn.Date > DateTime.Today || booking.CheckOut.Date <= DateTime.Today)
         { error = "Chỉ nhận phòng trong khoảng ngày lưu trú của đơn đặt phòng."; return new(); }
         var targets = roomNumber.HasValue ? booking.Details.Where(d => d.RoomNumber == roomNumber.Value).ToList() : booking.Details.ToList();
-        var roomsUnderMaintenance = _bookingStore.GetRoomNumbersUnderMaintenance();
+        var roomsUnderMaintenance = GetRoomNumbersUnderMaintenance();
         if (targets.Any(detail => roomsUnderMaintenance.Contains(detail.RoomNumber)))
         { error = "Phòng đang bảo trì, không thể nhận khách vào lưu trú."; return new(); }
         if (targets.Count == 0) { error = "Không tìm thấy phòng phù hợp trong đơn đặt phòng."; return new(); }
@@ -355,7 +362,7 @@ public class StayServiceStore
         if (string.IsNullOrWhiteSpace(identityNumber)) { error = "Vui lòng nhập CCCD/CMND hoặc hộ chiếu khi nhận phòng."; return null; }
         if (expectedCheckOut.Date <= DateTime.Today) { error = "Ngày trả phòng dự kiến phải sau hôm nay."; return null; }
         var room = HotelRoomCatalog.GetIndividualHotelRooms().FirstOrDefault(r => int.TryParse(r.RoomNumber, out var n) && n == roomNumber);
-        if (_bookingStore.GetRoomNumbersUnderMaintenance().Contains(roomNumber))
+        if (GetRoomNumbersUnderMaintenance().Contains(roomNumber))
         { error = $"Phòng {roomNumber} đang bảo trì, vui lòng chọn phòng khác."; return null; }
         if (room == null) { error = "Số phòng không tồn tại trong hệ thống."; return null; }
 
@@ -568,11 +575,13 @@ public class StayServiceStore
 }
 
 public record PendingBookingCheckIn(Booking Booking, List<BookingDetail> RemainingRooms,
-    HashSet<int> OccupiedRoomNumbers, HashSet<int> MaintenanceRoomNumbers)
+    HashSet<int> OccupiedRoomNumbers, HashSet<int> MaintenanceRoomNumbers, HashSet<int> CleaningRoomNumbers)
 {
     public bool IsRoomOccupied(int roomNumber) => OccupiedRoomNumbers.Contains(roomNumber);
     public bool IsRoomUnderMaintenance(int roomNumber) => MaintenanceRoomNumbers.Contains(roomNumber);
-    public bool HasUnavailableRooms => RemainingRooms.Any(room => IsRoomOccupied(room.RoomNumber) || IsRoomUnderMaintenance(room.RoomNumber));
+    public bool IsRoomCleaning(int roomNumber) => CleaningRoomNumbers.Contains(roomNumber);
+    public bool HasUnavailableRooms => RemainingRooms.Any(room => IsRoomOccupied(room.RoomNumber) ||
+        IsRoomUnderMaintenance(room.RoomNumber) || IsRoomCleaning(room.RoomNumber));
     public bool CanCheckIn => Booking.Status == "Confirmed" &&
         Booking.CheckIn.Date <= DateTime.Today && Booking.CheckOut.Date > DateTime.Today && !HasUnavailableRooms;
     public string WorkflowStatus => Booking.Status switch
