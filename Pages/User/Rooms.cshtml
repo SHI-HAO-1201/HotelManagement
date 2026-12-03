@@ -104,7 +104,7 @@
         <div>
             <span class="section-divider mb-1">Không gian lưu trú</span>
             <h2 class="fw-bold mb-0">
-                Tìm thấy @Model.Rooms.Count phòng phù hợp
+                Có @Model.CategorySummaries.Count hạng phòng phù hợp (@Model.Rooms.Count phòng)
                 <span class="fs-6 fw-normal text-muted">(@nights đêm • từ @Model.CheckIn.ToString("dd/MM") đến @Model.CheckOut.ToString("dd/MM/yyyy"))</span>
             </h2>
         </div>
@@ -116,7 +116,7 @@
         }
     </div>
 
-    @if (!Model.Rooms.Any())
+    @if (!Model.CategorySummaries.Any())
     {
         <div class="p-5 bg-white rounded-4 border text-center">
             <i class="bi bi-search fs-1 text-warning mb-2 d-block"></i>
@@ -129,8 +129,9 @@
     {
         <div class="row g-4 align-items-stretch">
             @{ var idx = 0; }
-            @foreach (var room in Model.Rooms)
+            @foreach (var summary in Model.CategorySummaries)
             {
+                var room = summary.Representative;
                 var delay = (idx % 3) * 100;
                 idx++;
                 var totalEstimate = room.PricePerNight * nights;
@@ -142,13 +143,13 @@
                             <div class="col-md-5">
                                 <div class="room-catalog-visual @room.VisualTheme h-100 room-inventory-trigger"
                                      role="button" tabindex="0" aria-haspopup="dialog"
-                                     aria-label="Nhấp đúp để xem thông tin chính của phòng @room.RoomNumber"
-                                     data-summary-template="room-summary-@room.RoomNumber"
+                                     aria-label="Nhấp đúp để xem thông tin chính của hạng phòng @room.Name"
+                                     data-summary-template="room-summary-@room.Code"
                                      data-room-number="@room.RoomNumber">
                                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                                         <span class="badge bg-warning text-dark fw-bold">@room.Badge</span>
-                                        <span class="badge @(room.IsUnderMaintenance ? "bg-warning text-dark" : room.IsAvailable ? "bg-success" : "bg-secondary")">
-                                            Tầng @room.Floor · Phòng @room.RoomNumber · @(room.IsUnderMaintenance ? "Đang bảo trì" : room.IsAvailable ? "Còn trống" : "Đã đặt")
+                                        <span class="badge @(summary.AvailableCount > 0 ? "bg-success" : "bg-secondary")">
+                                            @(summary.AvailableCount > 0 ? $"Còn {summary.AvailableCount}/{summary.TotalCount} phòng trống" : "Hết phòng")
                                         </span>
                                     </div>
     
@@ -157,7 +158,7 @@
                                         <div class="small suite-meta">@room.VietnameseTitle</div>
                                         <h4 class="fw-bold text-white mb-1">@room.Name</h4>
                                         <div class="small suite-meta">
-                                            <i class="bi bi-layers me-1 text-warning"></i>Tầng @room.Floor • <strong>@room.AreaSqm m²</strong>
+                                            <i class="bi bi-layers me-1 text-warning"></i>@summary.FloorsText • <strong>@room.AreaSqm m²</strong>
                                         </div>
                                     </div>
     
@@ -228,17 +229,10 @@
                                         </div>
 
                                         <div class="room-booking-actions d-grid gap-2">
-                                            @if (room.IsUnderMaintenance)
-                                            {
-                                                <button type="button" class="btn btn-warning text-dark rounded-pill fw-semibold py-2" disabled>
-                                                    <i class="bi bi-tools me-1"></i>Đang bảo trì
-                                                </button>
-                                            }
-                                            else if (room.IsAvailable)
+                                            @if (summary.AvailableCount > 0)
                                             {
                                                 <a asp-page="/User/BookRoom"
                                                    asp-route-roomCode="@room.Code"
-                                                   asp-route-roomNumber="@room.RoomNumber"
                                                    asp-route-checkIn="@Model.CheckIn.ToString("yyyy-MM-dd")"
                                                    asp-route-checkOut="@Model.CheckOut.ToString("yyyy-MM-dd")"
                                                    asp-route-guests="@Model.Guests"
@@ -249,7 +243,7 @@
                                             else
                                             {
                                                 <button type="button" class="btn btn-secondary rounded-pill fw-semibold py-2" disabled>
-                                                    Phòng đã được đặt
+                                                    Hết phòng trống
                                                 </button>
                                             }
                                         </div>
@@ -259,10 +253,10 @@
                         </div>
                     </div>
 
-                    <template id="room-summary-@room.RoomNumber">
+                    <template id="room-summary-@room.Code">
                         <div class="room-inventory-summary d-flex flex-wrap gap-2 mb-3">
-                            <span class="room-spec-pill">Phòng @room.RoomNumber · Tầng @room.Floor</span>
                             <span class="room-spec-pill">@room.Name</span>
+                            <span class="room-spec-pill">@summary.FloorsText</span>
                             <span class="room-spec-pill">Sức chứa @room.MaxGuests khách</span>
                         </div>
                         <p class="text-muted mb-3">@room.ViewDescription</p>
