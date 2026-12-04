@@ -75,12 +75,13 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
         {
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.Username).IsUnique();
+            var sqlServer = Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
             entity.HasIndex(x => x.EmployeeId)
                 .IsUnique()
-                .HasFilter("\"EmployeeId\" IS NOT NULL");
+                .HasFilter(sqlServer ? "[EmployeeId] IS NOT NULL" : "\"EmployeeId\" IS NOT NULL");
             entity.HasIndex(x => x.CustomerId)
                 .IsUnique()
-                .HasFilter("\"CustomerId\" IS NOT NULL");
+                .HasFilter(sqlServer ? "[CustomerId] IS NOT NULL" : "\"CustomerId\" IS NOT NULL");
 
             entity.HasOne(x => x.Role)
                 .WithMany(r => r.Accounts)

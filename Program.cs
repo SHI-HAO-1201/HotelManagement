@@ -40,10 +40,23 @@ builder.Services.AddSingleton<RoomMaintenanceStore>();
 builder.Services.AddSingleton<BillingStore>();
 builder.Services.AddScoped<AuthService>();
 
-var postgresConnectionString = ResolvePostgresConnectionString(builder.Configuration);
+var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
 builder.Services.AddDbContextFactory<HotelDbContext>(options =>
-    options.UseNpgsql(postgresConnectionString)
-           .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
+{
+    if (!string.IsNullOrWhiteSpace(databaseUrl))
+    {
+        options.UseNpgsql(ResolvePostgresConnectionString(databaseUrl));
+    }
+    else
+    {
+        var sqlServerConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(sqlServerConnectionString))
+            throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection for local SQL Server or DATABASE_URL for PostgreSQL.");
+        options.UseSqlServer(sqlServerConnectionString);
+    }
+
+    options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+});
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -114,13 +127,9 @@ app.MapRazorPages();
 
 app.Run();
 
-static string ResolvePostgresConnectionString(IConfiguration configuration)
+static string ResolvePostgresConnectionString(string? databaseUrl)
 {
-    var raw = Environment.GetEnvironmentVariable("DATABASE_URL");
-    if (string.IsNullOrWhiteSpace(raw))
-    {
-        raw = configuration.GetConnectionString("DefaultConnection");
-    }
+    var raw = databaseUrl;
 
     if (string.IsNullOrWhiteSpace(raw))
     {
