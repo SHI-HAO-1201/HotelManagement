@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Text.Json.Serialization;
 
 namespace HotelManagement.Models;
 
@@ -33,6 +32,5 @@ public class Payment
     [StringLength(300)]
     public string? Note { get; set; }
 
-    [JsonIgnore]
     public Invoice? Invoice { get; set; }
 }

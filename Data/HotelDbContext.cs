@@ -191,35 +191,5 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
                 .HasForeignKey(x => x.BookingId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
-
-        // ---- Module 5: HoaDon, ThanhToan, DanhGia ----
-        modelBuilder.Entity<Invoice>(entity =>
-        {
-            entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.InvoiceCode).IsUnique();
-            entity.HasOne(x => x.Stay)
-                .WithMany()
-                .HasForeignKey(x => x.StayId)
-                .OnDelete(DeleteBehavior.SetNull);
-        });
-
-        modelBuilder.Entity<Payment>(entity =>
-        {
-            entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.PaymentCode).IsUnique();
-            entity.HasOne(x => x.Invoice)
-                .WithMany(i => i.Payments)
-                .HasForeignKey(x => x.InvoiceId)
-                .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.Entity<ServiceReview>(entity =>
-        {
-            entity.HasKey(x => x.Id);
-            entity.HasOne(x => x.Stay)
-                .WithMany()
-                .HasForeignKey(x => x.StayId)
-                .OnDelete(DeleteBehavior.SetNull);
-        });
     }
 }
