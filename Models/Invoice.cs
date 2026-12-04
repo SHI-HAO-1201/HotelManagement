@@ -11,7 +11,7 @@ public class Invoice
     [Required, StringLength(24)]
     public string InvoiceCode { get; set; } = "";
 
-    public int StayId { get; set; }
+    public int? StayId { get; set; }
 
     [StringLength(24)]
     public string StayCode { get; set; } = "";

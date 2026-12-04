@@ -1,164 +1,178 @@
 using System.Text;
 using HotelManagement.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Data;
 
 /// <summary>
-/// Process-local store for Invoices (HoaDon), Payments (ThanhToan), and ServiceReviews (DanhGia),
+/// PostgreSQL-backed store for Invoices (HoaDon), Payments (ThanhToan), and ServiceReviews (DanhGia),
 /// integrated with StayServiceStore for checkout billing, service verification, and revenue reporting.
 /// </summary>
 public class BillingStore
 {
-    private readonly object _sync = new();
+    private readonly IDbContextFactory<HotelDbContext> _dbFactory;
     private readonly StayServiceStore _stayStore;
+    private readonly object _seedLock = new();
+    private bool _seeded;
 
-    private readonly List<Invoice> _invoices = new();
-    private readonly List<Payment> _payments = new();
-    private readonly List<ServiceReview> _reviews = new();
-
-    private int _nextInvoiceId = 1;
-    private int _nextPaymentId = 1;
-    private int _nextReviewId = 1;
-
-    public BillingStore(StayServiceStore stayStore)
+    public BillingStore(IDbContextFactory<HotelDbContext> dbFactory, StayServiceStore stayStore)
     {
+        _dbFactory = dbFactory;
         _stayStore = stayStore;
-        SeedInitialData();
     }
 
-    private void SeedInitialData()
+    private void EnsureSeedData()
     {
-        List<Stay> stays;
-        try
+        if (_seeded) return;
+        lock (_seedLock)
         {
-            stays = _stayStore.GetStays();
-        }
-        catch
-        {
-            stays = new List<Stay>();
-        }
-        var checkedOutStay = stays.FirstOrDefault(s => s.Status == "CheckedOut");
-        var checkedInStay = stays.FirstOrDefault(s => s.Status == "CheckedIn");
+            if (_seeded) return;
+            try
+            {
+                using var db = _dbFactory.CreateDbContext();
+                if (!db.Invoices.Any())
+                {
+                    var stays = db.Stays.Include(s => s.ServiceUsages).ToList();
+                    var checkedOutStay = stays.FirstOrDefault(s => s.Status == "CheckedOut");
+                    var checkedInStay = stays.FirstOrDefault(s => s.Status == "CheckedIn");
 
-        if (checkedOutStay != null)
-        {
-            var inv1 = BuildInvoiceFromStay(checkedOutStay, discount: 0m, taxRate: 0.08m, note: "Hóa đơn đã hoàn tất khi trả phòng.");
-            inv1.CreatedAt = checkedOutStay.ActualCheckOut ?? DateTime.UtcNow.AddDays(-1);
-            inv1.PaidAmount = inv1.TotalAmount;
-            inv1.Status = "Paid";
-            inv1.PaidAt = inv1.CreatedAt.AddMinutes(5);
-            _invoices.Add(inv1);
+                    if (checkedOutStay != null)
+                    {
+                        var inv1 = BuildInvoiceFromStay(checkedOutStay, discount: 0m, taxRate: 0.08m,
+                            note: "Hóa đơn đã hoàn tất khi trả phòng.", codeSeq: 1);
+                        inv1.CreatedAt = checkedOutStay.ActualCheckOut ?? DateTime.UtcNow.AddDays(-1);
+                        inv1.PaidAmount = inv1.TotalAmount;
+                        inv1.Status = "Paid";
+                        inv1.PaidAt = inv1.CreatedAt.AddMinutes(5);
+                        db.Invoices.Add(inv1);
+                        db.SaveChanges();
 
-            _payments.Add(new Payment
-            {
-                Id = _nextPaymentId++,
-                PaymentCode = $"TT{inv1.CreatedAt:yyMMdd}0001",
-                InvoiceId = inv1.Id,
-                Amount = inv1.TotalAmount,
-                Method = "Transfer",
-                Status = "Completed",
-                PaidAt = inv1.PaidAt.Value,
-                TransactionRef = "VCB-99881234",
-                Note = "Thanh toán chuyển khoản khi trả phòng."
-            });
-        }
-        else
-        {
-            // Fallback seed if no CheckedOut stay exists
-            var invSample = new Invoice
-            {
-                Id = _nextInvoiceId++,
-                InvoiceCode = $"HD{DateTime.UtcNow:yyMMdd}0001",
-                StayId = 0,
-                StayCode = "ST-SAMPLE-01",
-                CustomerName = "Lê Quốc Bảo",
-                CustomerPhone = "0912345678",
-                RoomNumber = 402,
-                RoomType = "Deluxe Ocean",
-                Nights = 2,
-                RoomCharge = 3600000m,
-                ServiceCharge = 680000m,
-                Discount = 0m,
-                Tax = 342400m,
-                TotalAmount = 4622400m,
-                PaidAmount = 4622400m,
-                Status = "Paid",
-                CreatedAt = DateTime.UtcNow.AddDays(-1),
-                PaidAt = DateTime.UtcNow.AddDays(-1).AddMinutes(10),
-                Note = "Hóa đơn mẫu đã thanh toán."
-            };
-            _invoices.Add(invSample);
-            _payments.Add(new Payment
-            {
-                Id = _nextPaymentId++,
-                PaymentCode = $"TT{DateTime.UtcNow:yyMMdd}0001",
-                InvoiceId = invSample.Id,
-                Amount = invSample.TotalAmount,
-                Method = "Card",
-                Status = "Completed",
-                PaidAt = invSample.PaidAt.Value,
-                TransactionRef = "POS-442109",
-                Note = "Thanh toán thẻ Visa."
-            });
-        }
+                        db.Payments.Add(new Payment
+                        {
+                            PaymentCode = $"TT{inv1.CreatedAt:yyMMdd}0001",
+                            InvoiceId = inv1.Id,
+                            Amount = inv1.TotalAmount,
+                            Method = "Transfer",
+                            Status = "Completed",
+                            PaidAt = inv1.PaidAt.Value,
+                            TransactionRef = "VCB-99881234",
+                            Note = "Thanh toán chuyển khoản khi trả phòng."
+                        });
+                        db.SaveChanges();
+                    }
+                    else
+                    {
+                        var invSample = new Invoice
+                        {
+                            InvoiceCode = $"HD{DateTime.UtcNow:yyMMdd}0001",
+                            StayId = null,
+                            StayCode = "ST-SAMPLE-01",
+                            CustomerName = "Lê Quốc Bảo",
+                            CustomerPhone = "0912345678",
+                            RoomNumber = 402,
+                            RoomType = "Deluxe Ocean",
+                            Nights = 2,
+                            RoomCharge = 3600000m,
+                            ServiceCharge = 680000m,
+                            Discount = 0m,
+                            Tax = 342400m,
+                            TotalAmount = 4622400m,
+                            PaidAmount = 4622400m,
+                            Status = "Paid",
+                            CreatedAt = DateTime.UtcNow.AddDays(-1),
+                            PaidAt = DateTime.UtcNow.AddDays(-1).AddMinutes(10),
+                            Note = "Hóa đơn mẫu đã thanh toán."
+                        };
+                        db.Invoices.Add(invSample);
+                        db.SaveChanges();
 
-        if (checkedInStay != null)
-        {
-            var inv2 = BuildInvoiceFromStay(checkedInStay, discount: 100000m, taxRate: 0.08m, note: "Tạm tính tiền phòng và dịch vụ đang lưu trú.");
-            inv2.CreatedAt = DateTime.UtcNow.AddHours(-2);
-            inv2.PaidAmount = 500000m;
-            inv2.Status = inv2.PaidAmount >= inv2.TotalAmount ? "Paid" : "Partial";
-            inv2.PaidAt = DateTime.UtcNow.AddHours(-1);
-            _invoices.Add(inv2);
+                        db.Payments.Add(new Payment
+                        {
+                            PaymentCode = $"TT{DateTime.UtcNow:yyMMdd}0001",
+                            InvoiceId = invSample.Id,
+                            Amount = invSample.TotalAmount,
+                            Method = "Card",
+                            Status = "Completed",
+                            PaidAt = invSample.PaidAt.Value,
+                            TransactionRef = "POS-442109",
+                            Note = "Thanh toán thẻ Visa."
+                        });
+                        db.SaveChanges();
+                    }
 
-            _payments.Add(new Payment
-            {
-                Id = _nextPaymentId++,
-                PaymentCode = $"TT{DateTime.UtcNow:yyMMdd}0002",
-                InvoiceId = inv2.Id,
-                Amount = 500000m,
-                Method = "Cash",
-                Status = "Completed",
-                PaidAt = inv2.PaidAt.Value,
-                Note = "Đặt cọc tiền mặt khi nhận phòng."
-            });
-        }
+                    if (checkedInStay != null)
+                    {
+                        var inv2 = BuildInvoiceFromStay(checkedInStay, discount: 100000m, taxRate: 0.08m,
+                            note: "Tạm tính tiền phòng và dịch vụ đang lưu trú.", codeSeq: 2);
+                        inv2.CreatedAt = DateTime.UtcNow.AddHours(-2);
+                        inv2.PaidAmount = 500000m;
+                        inv2.Status = inv2.PaidAmount >= inv2.TotalAmount ? "Paid" : "Partial";
+                        inv2.PaidAt = DateTime.UtcNow.AddHours(-1);
+                        db.Invoices.Add(inv2);
+                        db.SaveChanges();
 
-        _reviews.AddRange([
-            new ServiceReview
-            {
-                Id = _nextReviewId++,
-                StayId = checkedOutStay?.Id,
-                StayCode = checkedOutStay?.StayCode ?? "ST-SAMPLE-01",
-                CustomerName = checkedOutStay?.PrimaryGuestName ?? "Lê Quốc Bảo",
-                CustomerPhone = checkedOutStay?.PrimaryGuestPhone ?? "0912345678",
-                RoomNumber = checkedOutStay?.RoomNumber ?? 402,
-                RoomRating = 5,
-                ServiceRating = 5,
-                OverallRating = 5,
-                Comment = "Phòng sạch sẽ, view biển đẹp, nhân viên lễ tân và spa hỗ trợ rất nhiệt tình.",
-                CreatedAt = DateTime.UtcNow.AddDays(-1),
-                AdminReply = "Aurelia Grand Hotel chân thành cảm ơn quý khách đã tin tưởng lựa chọn!",
-                RepliedAt = DateTime.UtcNow.AddHours(-12)
-            },
-            new ServiceReview
-            {
-                Id = _nextReviewId++,
-                StayId = checkedInStay?.Id,
-                StayCode = checkedInStay?.StayCode ?? "",
-                CustomerName = checkedInStay?.PrimaryGuestName ?? "Nguyễn Minh Anh",
-                CustomerPhone = checkedInStay?.PrimaryGuestPhone ?? "0909123456",
-                RoomNumber = checkedInStay?.RoomNumber ?? 301,
-                RoomRating = 5,
-                ServiceRating = 4,
-                OverallRating = 5,
-                Comment = "Buffet sáng ngon, thủ tục nhận phòng nhanh gọn.",
-                CreatedAt = DateTime.UtcNow.AddHours(-4)
+                        db.Payments.Add(new Payment
+                        {
+                            PaymentCode = $"TT{DateTime.UtcNow:yyMMdd}0002",
+                            InvoiceId = inv2.Id,
+                            Amount = 500000m,
+                            Method = "Cash",
+                            Status = "Completed",
+                            PaidAt = inv2.PaidAt.Value,
+                            Note = "Đặt cọc tiền mặt khi nhận phòng."
+                        });
+                        db.SaveChanges();
+                    }
+                }
+
+                if (!db.ServiceReviews.Any())
+                {
+                    var stays = db.Stays.ToList();
+                    var checkedOutStay = stays.FirstOrDefault(s => s.Status == "CheckedOut");
+                    var checkedInStay = stays.FirstOrDefault(s => s.Status == "CheckedIn");
+
+                    db.ServiceReviews.AddRange(
+                        new ServiceReview
+                        {
+                            StayId = checkedOutStay?.Id,
+                            StayCode = checkedOutStay?.StayCode ?? "ST-SAMPLE-01",
+                            CustomerName = checkedOutStay?.PrimaryGuestName ?? "Lê Quốc Bảo",
+                            CustomerPhone = checkedOutStay?.PrimaryGuestPhone ?? "0912345678",
+                            RoomNumber = checkedOutStay?.RoomNumber ?? 402,
+                            RoomRating = 5,
+                            ServiceRating = 5,
+                            OverallRating = 5,
+                            Comment = "Phòng sạch sẽ, view biển đẹp, nhân viên lễ tân và spa hỗ trợ rất nhiệt tình.",
+                            CreatedAt = DateTime.UtcNow.AddDays(-1),
+                            AdminReply = "Aurelia Grand Hotel chân thành cảm ơn quý khách đã tin tưởng lựa chọn!",
+                            RepliedAt = DateTime.UtcNow.AddHours(-12)
+                        },
+                        new ServiceReview
+                        {
+                            StayId = checkedInStay?.Id,
+                            StayCode = checkedInStay?.StayCode ?? "",
+                            CustomerName = checkedInStay?.PrimaryGuestName ?? "Nguyễn Minh Anh",
+                            CustomerPhone = checkedInStay?.PrimaryGuestPhone ?? "0909123456",
+                            RoomNumber = checkedInStay?.RoomNumber ?? 301,
+                            RoomRating = 5,
+                            ServiceRating = 4,
+                            OverallRating = 5,
+                            Comment = "Buffet sáng ngon, thủ tục nhận phòng nhanh gọn.",
+                            CreatedAt = DateTime.UtcNow.AddHours(-4)
+                        });
+                    db.SaveChanges();
+                }
+
+                _seeded = true;
             }
-        ]);
+            catch
+            {
+                // Avoid crashing if DB isn't ready yet during design-time or startup
+            }
+        }
     }
 
-    private Invoice BuildInvoiceFromStay(Stay stay, decimal discount, decimal taxRate, string? note)
+    private static Invoice BuildInvoiceFromStay(Stay stay, decimal discount, decimal taxRate, string? note, int codeSeq)
     {
         var checkOutRef = stay.ActualCheckOut ?? stay.ExpectedCheckOut;
         var nights = Math.Max(1, (int)Math.Ceiling((checkOutRef.Date - stay.ActualCheckIn.Date).TotalDays));
@@ -174,8 +188,7 @@ public class BillingStore
 
         return new Invoice
         {
-            Id = _nextInvoiceId++,
-            InvoiceCode = $"HD{DateTime.UtcNow:yyMMdd}{_nextInvoiceId - 1:D4}",
+            InvoiceCode = $"HD{DateTime.UtcNow:yyMMdd}{codeSeq:D4}",
             StayId = stay.Id,
             StayCode = stay.StayCode,
             CustomerName = stay.PrimaryGuestName,
@@ -199,54 +212,71 @@ public class BillingStore
 
     public List<Invoice> GetInvoices(string? status = null, string? query = null)
     {
-        lock (_sync)
+        EnsureSeedData();
+        using var db = _dbFactory.CreateDbContext();
+
+        var q = db.Invoices
+            .Include(i => i.Payments)
+            .Include(i => i.Stay)!.ThenInclude(s => s!.ServiceUsages)
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status) && !status.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var items = _invoices.AsEnumerable();
-
-            if (!string.IsNullOrWhiteSpace(status) && !status.Equals("All", StringComparison.OrdinalIgnoreCase))
-            {
-                items = items.Where(i => i.Status.Equals(status, StringComparison.OrdinalIgnoreCase));
-            }
-
-            if (!string.IsNullOrWhiteSpace(query))
-            {
-                var q = query.Trim();
-                items = items.Where(i =>
-                    i.InvoiceCode.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    i.StayCode.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    i.CustomerName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    i.CustomerPhone.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    i.RoomNumber.ToString().Contains(q, StringComparison.OrdinalIgnoreCase));
-            }
-
-            return items
-                .OrderByDescending(i => i.CreatedAt)
-                .Select(CloneInvoiceWithDetails)
-                .ToList();
+            var normalized = status.Trim();
+            q = q.Where(i => i.Status == normalized);
         }
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var term = query.Trim().ToLower();
+            q = q.Where(i =>
+                i.InvoiceCode.ToLower().Contains(term) ||
+                i.StayCode.ToLower().Contains(term) ||
+                i.CustomerName.ToLower().Contains(term) ||
+                i.CustomerPhone.ToLower().Contains(term) ||
+                i.RoomNumber.ToString().Contains(term));
+        }
+
+        var list = q.OrderByDescending(i => i.CreatedAt).ToList();
+        foreach (var inv in list)
+            inv.Payments = inv.Payments.OrderByDescending(p => p.PaidAt).ToList();
+        return list;
     }
 
     public Invoice? GetInvoiceById(int id)
     {
-        lock (_sync)
-        {
-            var inv = _invoices.FirstOrDefault(i => i.Id == id);
-            return inv == null ? null : CloneInvoiceWithDetails(inv);
-        }
+        EnsureSeedData();
+        using var db = _dbFactory.CreateDbContext();
+        var inv = db.Invoices
+            .Include(i => i.Payments)
+            .Include(i => i.Stay)!.ThenInclude(s => s!.ServiceUsages)
+            .AsNoTracking()
+            .FirstOrDefault(i => i.Id == id);
+        if (inv != null)
+            inv.Payments = inv.Payments.OrderByDescending(p => p.PaidAt).ToList();
+        return inv;
     }
 
     public Invoice? GetInvoiceByStayId(int stayId)
     {
-        lock (_sync)
-        {
-            var inv = _invoices.FirstOrDefault(i => i.StayId == stayId);
-            return inv == null ? null : CloneInvoiceWithDetails(inv);
-        }
+        EnsureSeedData();
+        using var db = _dbFactory.CreateDbContext();
+        var inv = db.Invoices
+            .Include(i => i.Payments)
+            .Include(i => i.Stay)!.ThenInclude(s => s!.ServiceUsages)
+            .AsNoTracking()
+            .FirstOrDefault(i => i.StayId == stayId);
+        if (inv != null)
+            inv.Payments = inv.Payments.OrderByDescending(p => p.PaidAt).ToList();
+        return inv;
     }
 
     public Invoice? CheckoutAndCreateInvoice(int stayId, decimal discount, decimal taxRate, string? note, string? identityNumber, out string? error)
     {
+        EnsureSeedData();
         error = null;
+
         var stay = _stayStore.GetStayById(stayId);
         if (stay == null)
         {
@@ -256,7 +286,7 @@ public class BillingStore
 
         if (stay.Status != "CheckedOut")
         {
-            if (!_stayStore.CheckOut(stayId, identityNumber, out var checkoutErr, out _))
+            if (!_stayStore.CheckOut(stayId, identityNumber, out _, out var checkoutErr))
             {
                 error = checkoutErr;
                 return null;
@@ -264,137 +294,141 @@ public class BillingStore
             stay = _stayStore.GetStayById(stayId)!;
         }
 
-        lock (_sync)
+        using var db = _dbFactory.CreateDbContext();
+        var existing = db.Invoices.FirstOrDefault(i => i.StayId == stayId);
+        if (existing != null)
         {
-            var existing = _invoices.FirstOrDefault(i => i.StayId == stayId);
-            if (existing != null)
-            {
-                // Re-sync charges in case additional services were used before checkout
-                var updated = BuildInvoiceFromStay(stay, discount > 0 ? discount : existing.Discount, taxRate, note ?? existing.Note);
-                existing.Nights = updated.Nights;
-                existing.RoomCharge = updated.RoomCharge;
-                existing.ServiceCharge = updated.ServiceCharge;
-                existing.Discount = updated.Discount;
-                existing.Tax = updated.Tax;
-                existing.TotalAmount = updated.TotalAmount;
-                existing.Status = existing.PaidAmount >= existing.TotalAmount ? "Paid"
-                    : existing.PaidAmount > 0 ? "Partial" : "Unpaid";
-                if (!string.IsNullOrWhiteSpace(note)) existing.Note = note;
-                return CloneInvoiceWithDetails(existing);
-            }
-
-            var invoice = BuildInvoiceFromStay(stay, discount, taxRate, note);
-            _invoices.Add(invoice);
-            return CloneInvoiceWithDetails(invoice);
+            var nextSeq = db.Invoices.Count() + 1;
+            var updated = BuildInvoiceFromStay(stay, discount > 0 ? discount : existing.Discount, taxRate, note ?? existing.Note, nextSeq);
+            existing.Nights = updated.Nights;
+            existing.RoomCharge = updated.RoomCharge;
+            existing.ServiceCharge = updated.ServiceCharge;
+            existing.Discount = updated.Discount;
+            existing.Tax = updated.Tax;
+            existing.TotalAmount = updated.TotalAmount;
+            existing.Status = existing.PaidAmount >= existing.TotalAmount ? "Paid"
+                : existing.PaidAmount > 0 ? "Partial" : "Unpaid";
+            if (!string.IsNullOrWhiteSpace(note)) existing.Note = note;
+            db.SaveChanges();
+            return GetInvoiceById(existing.Id);
         }
+
+        var seq = (db.Invoices.Max(i => (int?)i.Id) ?? 0) + 1;
+        var invoice = BuildInvoiceFromStay(stay, discount, taxRate, note, seq);
+        db.Invoices.Add(invoice);
+        db.SaveChanges();
+        return GetInvoiceById(invoice.Id);
     }
 
     // ==================== PAYMENTS ====================
 
     public Payment? RecordPayment(int invoiceId, decimal amount, string method, string? transactionRef, string? note, out string? error)
     {
-        lock (_sync)
+        EnsureSeedData();
+        error = null;
+        using var db = _dbFactory.CreateDbContext();
+
+        var invoice = db.Invoices.FirstOrDefault(i => i.Id == invoiceId);
+        if (invoice == null)
         {
-            error = null;
-            var invoice = _invoices.FirstOrDefault(i => i.Id == invoiceId);
-            if (invoice == null)
-            {
-                error = "Không tìm thấy hóa đơn.";
-                return null;
-            }
-            if (amount <= 0)
-            {
-                error = "Số tiền thanh toán phải lớn hơn 0.";
-                return null;
-            }
-            if (invoice.RemainingAmount <= 0)
-            {
-                error = "Hóa đơn này đã được thanh toán đủ.";
-                return null;
-            }
-            if (amount > invoice.RemainingAmount)
-            {
-                error = $"Số tiền vượt quá phần còn lại ({invoice.RemainingAmount:N0} đ).";
-                return null;
-            }
-
-            var payment = new Payment
-            {
-                Id = _nextPaymentId++,
-                PaymentCode = $"TT{DateTime.UtcNow:yyMMdd}{_nextPaymentId - 1:D4}",
-                InvoiceId = invoice.Id,
-                Amount = amount,
-                Method = string.IsNullOrWhiteSpace(method) ? "Cash" : method.Trim(),
-                Status = "Completed",
-                PaidAt = DateTime.UtcNow,
-                TransactionRef = string.IsNullOrWhiteSpace(transactionRef) ? null : transactionRef.Trim(),
-                Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
-            };
-
-            _payments.Add(payment);
-            invoice.PaidAmount += amount;
-            invoice.PaidAt = payment.PaidAt;
-            invoice.Status = invoice.PaidAmount >= invoice.TotalAmount ? "Paid" : "Partial";
-
-            return ClonePayment(payment);
+            error = "Không tìm thấy hóa đơn.";
+            return null;
         }
+        if (amount <= 0)
+        {
+            error = "Số tiền thanh toán phải lớn hơn 0.";
+            return null;
+        }
+        var remaining = Math.Max(0m, invoice.TotalAmount - invoice.PaidAmount);
+        if (remaining <= 0)
+        {
+            error = "Hóa đơn này đã được thanh toán đủ.";
+            return null;
+        }
+        if (amount > remaining)
+        {
+            error = $"Số tiền vượt quá phần còn lại ({remaining:N0} đ).";
+            return null;
+        }
+
+        var seq = (db.Payments.Max(p => (int?)p.Id) ?? 0) + 1;
+        var payment = new Payment
+        {
+            PaymentCode = $"TT{DateTime.UtcNow:yyMMdd}{seq:D4}",
+            InvoiceId = invoice.Id,
+            Amount = amount,
+            Method = string.IsNullOrWhiteSpace(method) ? "Cash" : method.Trim(),
+            Status = "Completed",
+            PaidAt = DateTime.UtcNow,
+            TransactionRef = string.IsNullOrWhiteSpace(transactionRef) ? null : transactionRef.Trim(),
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
+        };
+
+        db.Payments.Add(payment);
+        invoice.PaidAmount += amount;
+        invoice.PaidAt = payment.PaidAt;
+        invoice.Status = invoice.PaidAmount >= invoice.TotalAmount ? "Paid" : "Partial";
+        db.SaveChanges();
+
+        return payment;
     }
 
     public List<Payment> GetPayments(int? invoiceId = null)
     {
-        lock (_sync)
-        {
-            var q = _payments.AsEnumerable();
-            if (invoiceId.HasValue) q = q.Where(p => p.InvoiceId == invoiceId.Value);
-            return q.OrderByDescending(p => p.PaidAt).Select(ClonePayment).ToList();
-        }
+        EnsureSeedData();
+        using var db = _dbFactory.CreateDbContext();
+        var q = db.Payments.AsNoTracking().AsQueryable();
+        if (invoiceId.HasValue) q = q.Where(p => p.InvoiceId == invoiceId.Value);
+        return q.OrderByDescending(p => p.PaidAt).ToList();
     }
 
     // ==================== REPORTS & EXPORT ====================
 
     public BillingSummaryDto GetBillingSummary(DateTime? from = null, DateTime? to = null)
     {
-        lock (_sync)
-        {
-            var start = from?.Date ?? DateTime.Today.AddDays(-30);
-            var end = (to?.Date ?? DateTime.Today).AddDays(1).AddTicks(-1);
+        EnsureSeedData();
+        using var db = _dbFactory.CreateDbContext();
 
-            var filtered = _invoices
-                .Where(i => i.CreatedAt.ToLocalTime() >= start && i.CreatedAt.ToLocalTime() <= end)
-                .ToList();
+        var start = from?.Date ?? DateTime.Today.AddDays(-30);
+        var end = (to?.Date ?? DateTime.Today).AddDays(1).AddTicks(-1);
 
-            var filteredPayments = _payments
-                .Where(p => p.Status == "Completed" && p.PaidAt.ToLocalTime() >= start && p.PaidAt.ToLocalTime() <= end)
-                .ToList();
+        var filtered = db.Invoices.AsNoTracking()
+            .ToList()
+            .Where(i => i.CreatedAt.ToLocalTime() >= start && i.CreatedAt.ToLocalTime() <= end)
+            .ToList();
 
-            var daily = filtered
-                .GroupBy(i => i.CreatedAt.ToLocalTime().Date)
-                .OrderBy(g => g.Key)
-                .Select(g => new DailyRevenuePoint(
-                    g.Key.ToString("dd/MM"),
-                    g.Sum(x => x.RoomCharge),
-                    g.Sum(x => x.ServiceCharge),
-                    g.Sum(x => x.TotalAmount)))
-                .ToList();
+        var filteredPayments = db.Payments.AsNoTracking()
+            .ToList()
+            .Where(p => p.PaidAt.ToLocalTime() >= start && p.PaidAt.ToLocalTime() <= end)
+            .ToList();
 
-            var byMethod = filteredPayments
-                .GroupBy(p => p.Method)
-                .Select(g => new PaymentMethodPoint(g.Key, g.Sum(x => x.Amount), g.Count()))
-                .ToList();
+        var daily = filtered
+            .GroupBy(i => i.CreatedAt.ToLocalTime().Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new DailyRevenuePoint(
+                g.Key.ToString("dd/MM"),
+                g.Sum(x => x.RoomCharge),
+                g.Sum(x => x.ServiceCharge),
+                g.Sum(x => x.TotalAmount)))
+            .ToList();
 
-            return new BillingSummaryDto(
-                TotalInvoices: filtered.Count,
-                PaidInvoices: filtered.Count(i => i.Status == "Paid"),
-                UnpaidOrPartialInvoices: filtered.Count(i => i.Status != "Paid"),
-                TotalRoomRevenue: filtered.Sum(i => i.RoomCharge),
-                TotalServiceRevenue: filtered.Sum(i => i.ServiceCharge),
-                TotalRevenue: filtered.Sum(i => i.TotalAmount),
-                TotalCollected: filteredPayments.Sum(payment => payment.Amount),
-                TotalOutstanding: filtered.Sum(i => i.RemainingAmount),
-                DailyRevenue: daily,
-                PaymentMethods: byMethod
-            );
-        }
+        var byMethod = filteredPayments
+            .GroupBy(p => p.Method)
+            .Select(g => new PaymentMethodPoint(g.Key, g.Sum(x => x.Amount), g.Count()))
+            .ToList();
+
+        return new BillingSummaryDto(
+            TotalInvoices: filtered.Count,
+            PaidInvoices: filtered.Count(i => i.Status == "Paid"),
+            UnpaidOrPartialInvoices: filtered.Count(i => i.Status != "Paid"),
+            TotalRoomRevenue: filtered.Sum(i => i.RoomCharge),
+            TotalServiceRevenue: filtered.Sum(i => i.ServiceCharge),
+            TotalRevenue: filtered.Sum(i => i.TotalAmount),
+            TotalCollected: filtered.Sum(i => i.PaidAmount),
+            TotalOutstanding: filtered.Sum(i => i.RemainingAmount),
+            DailyRevenue: daily,
+            PaymentMethods: byMethod
+        );
     }
 
     public byte[] ExportInvoicesCsv(DateTime? from = null, DateTime? to = null)
@@ -435,7 +469,6 @@ public class BillingStore
             ));
         }
 
-        // UTF-8 BOM so Excel opens Vietnamese text without garbled characters
         var utf8Bom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
         return utf8Bom.GetBytes(sb.ToString());
     }
@@ -452,159 +485,76 @@ public class BillingStore
 
     public List<ServiceReview> GetReviews(int? minRating = null, bool? pendingReplyOnly = null)
     {
-        lock (_sync)
-        {
-            var q = _reviews.AsEnumerable();
-            if (minRating.HasValue)
-                q = q.Where(r => r.OverallRating >= minRating.Value);
-            if (pendingReplyOnly == true)
-                q = q.Where(r => string.IsNullOrWhiteSpace(r.AdminReply));
+        EnsureSeedData();
+        using var db = _dbFactory.CreateDbContext();
 
-            return q.OrderByDescending(r => r.CreatedAt).Select(CloneReview).ToList();
-        }
+        var q = db.ServiceReviews.AsNoTracking().AsQueryable();
+        if (minRating.HasValue)
+            q = q.Where(r => r.OverallRating >= minRating.Value);
+        if (pendingReplyOnly == true)
+            q = q.Where(r => r.AdminReply == null || r.AdminReply == "");
+
+        return q.OrderByDescending(r => r.CreatedAt).ToList();
     }
 
     public ServiceReview AddReview(string stayCode, string customerName, string? phone,
         int roomRating, int serviceRating, int overallRating, string comment, out string? error, int? roomNumber = null)
     {
+        EnsureSeedData();
         error = null;
+        using var db = _dbFactory.CreateDbContext();
+
         Stay? matchedStay = null;
         if (!string.IsNullOrWhiteSpace(stayCode))
         {
-            try
-            {
-                matchedStay = _stayStore.FindStays(stayCode.Trim()).FirstOrDefault(s =>
-                    s.StayCode.Equals(stayCode.Trim(), StringComparison.OrdinalIgnoreCase));
-            }
-            catch
-            {
-                matchedStay = null;
-            }
+            var code = stayCode.Trim().ToLower();
+            matchedStay = db.Stays.AsNoTracking().FirstOrDefault(s => s.StayCode.ToLower() == code);
         }
 
-        lock (_sync)
+        var review = new ServiceReview
         {
-            var review = new ServiceReview
-            {
-                Id = _nextReviewId++,
-                StayId = matchedStay?.Id,
-                StayCode = matchedStay?.StayCode ?? stayCode.Trim(),
-                CustomerName = string.IsNullOrWhiteSpace(customerName)
-                    ? (matchedStay?.PrimaryGuestName ?? "Khách hàng")
-                    : customerName.Trim(),
-                CustomerPhone = string.IsNullOrWhiteSpace(phone) ? matchedStay?.PrimaryGuestPhone : phone.Trim(),
-                RoomNumber = matchedStay?.RoomNumber ?? roomNumber,
-                RoomRating = Math.Clamp(roomRating, 1, 5),
-                ServiceRating = Math.Clamp(serviceRating, 1, 5),
-                OverallRating = Math.Clamp(overallRating, 1, 5),
-                Comment = comment.Trim(),
-                CreatedAt = DateTime.UtcNow
-            };
-            _reviews.Add(review);
-            return CloneReview(review);
-        }
+            StayId = matchedStay?.Id,
+            StayCode = matchedStay?.StayCode ?? stayCode.Trim(),
+            CustomerName = string.IsNullOrWhiteSpace(customerName)
+                ? (matchedStay?.PrimaryGuestName ?? "Khách hàng")
+                : customerName.Trim(),
+            CustomerPhone = string.IsNullOrWhiteSpace(phone) ? matchedStay?.PrimaryGuestPhone : phone.Trim(),
+            RoomNumber = roomNumber ?? matchedStay?.RoomNumber,
+            RoomRating = Math.Clamp(roomRating, 1, 5),
+            ServiceRating = Math.Clamp(serviceRating, 1, 5),
+            OverallRating = Math.Clamp(overallRating, 1, 5),
+            Comment = comment.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.ServiceReviews.Add(review);
+        db.SaveChanges();
+        return review;
     }
 
     public bool ReplyReview(int reviewId, string reply, out string? error)
     {
-        lock (_sync)
-        {
-            error = null;
-            var review = _reviews.FirstOrDefault(r => r.Id == reviewId);
-            if (review == null)
-            {
-                error = "Không tìm thấy đánh giá.";
-                return false;
-            }
-            if (string.IsNullOrWhiteSpace(reply))
-            {
-                error = "Nội dung phản hồi không được để trống.";
-                return false;
-            }
+        EnsureSeedData();
+        error = null;
+        using var db = _dbFactory.CreateDbContext();
 
-            review.AdminReply = reply.Trim();
-            review.RepliedAt = DateTime.UtcNow;
-            return true;
+        var review = db.ServiceReviews.FirstOrDefault(r => r.Id == reviewId);
+        if (review == null)
+        {
+            error = "Không tìm thấy đánh giá.";
+            return false;
         }
-    }
-
-    // ==================== CLONE HELPERS ====================
-
-    private Invoice CloneInvoiceWithDetails(Invoice i)
-    {
-        Stay? stay = null;
-        if (i.StayId > 0)
+        if (string.IsNullOrWhiteSpace(reply))
         {
-            try
-            {
-                stay = _stayStore.GetStayById(i.StayId);
-            }
-            catch
-            {
-                stay = null;
-            }
+            error = "Nội dung phản hồi không được để trống.";
+            return false;
         }
-        var payments = _payments
-            .Where(p => p.InvoiceId == i.Id)
-            .OrderByDescending(p => p.PaidAt)
-            .Select(ClonePayment)
-            .ToList();
 
-        return new Invoice
-        {
-            Id = i.Id,
-            InvoiceCode = i.InvoiceCode,
-            StayId = i.StayId,
-            StayCode = i.StayCode,
-            CustomerName = i.CustomerName,
-            CustomerPhone = i.CustomerPhone,
-            RoomNumber = i.RoomNumber,
-            RoomType = i.RoomType,
-            Nights = i.Nights,
-            RoomCharge = i.RoomCharge,
-            ServiceCharge = i.ServiceCharge,
-            Discount = i.Discount,
-            Tax = i.Tax,
-            TotalAmount = i.TotalAmount,
-            PaidAmount = i.PaidAmount,
-            Status = i.Status,
-            CreatedAt = i.CreatedAt,
-            PaidAt = i.PaidAt,
-            Note = i.Note,
-            Stay = stay,
-            Payments = payments
-        };
+        review.AdminReply = reply.Trim();
+        review.RepliedAt = DateTime.UtcNow;
+        db.SaveChanges();
+        return true;
     }
-
-    private static Payment ClonePayment(Payment p) => new()
-    {
-        Id = p.Id,
-        PaymentCode = p.PaymentCode,
-        InvoiceId = p.InvoiceId,
-        Amount = p.Amount,
-        Method = p.Method,
-        Status = p.Status,
-        PaidAt = p.PaidAt,
-        TransactionRef = p.TransactionRef,
-        Note = p.Note
-    };
-
-    private static ServiceReview CloneReview(ServiceReview r) => new()
-    {
-        Id = r.Id,
-        StayId = r.StayId,
-        StayCode = r.StayCode,
-        CustomerName = r.CustomerName,
-        CustomerPhone = r.CustomerPhone,
-        RoomNumber = r.RoomNumber,
-        RoomRating = r.RoomRating,
-        ServiceRating = r.ServiceRating,
-        OverallRating = r.OverallRating,
-        Comment = r.Comment,
-        CreatedAt = r.CreatedAt,
-        AdminReply = r.AdminReply,
-        RepliedAt = r.RepliedAt
-    };
 }
 
 public record DailyRevenuePoint(string Label, decimal RoomRevenue, decimal ServiceRevenue, decimal TotalRevenue);
