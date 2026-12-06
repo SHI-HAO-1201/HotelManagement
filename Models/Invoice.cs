@@ -62,6 +62,7 @@ public class Invoice
     public string? Note { get; set; }
 
     public Stay? Stay { get; set; }
+    public InvoiceDetail? Detail { get; set; }
 
     public List<Payment> Payments { get; set; } = new();
 }

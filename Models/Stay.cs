@@ -52,6 +52,7 @@ public class Stay
 
     public Booking? Booking { get; set; }
     public Customer? Customer { get; set; }
+    public InvoiceDetail? InvoiceDetail { get; set; }
     public List<StayGuest> Guests { get; set; } = new();
     public List<ServiceUsage> ServiceUsages { get; set; } = new();
 }
