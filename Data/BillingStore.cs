@@ -172,7 +172,7 @@ public class BillingStore
         var tax = Math.Round(taxable * taxRate, 0, MidpointRounding.AwayFromZero);
         var total = taxable + tax;
 
-        return new Invoice
+        var invoice = new Invoice
         {
             Id = _nextInvoiceId++,
             InvoiceCode = $"HD{DateTime.UtcNow:yyMMdd}{_nextInvoiceId - 1:D4}",
@@ -193,6 +193,8 @@ public class BillingStore
             CreatedAt = DateTime.UtcNow,
             Note = note
         };
+        invoice.Detail = new InvoiceDetail { InvoiceId = invoice.Id, StayId = stay.Id, RoomCharge = roomCharge, ServiceCharge = serviceCharge, Discount = safeDiscount, TaxRate = taxRate, Tax = tax, TotalAmount = total, AmountDue = total };
+        return invoice;
     }
 
     // ==================== INVOICES & CHECKOUT ====================
@@ -277,6 +279,7 @@ public class BillingStore
                 existing.Discount = updated.Discount;
                 existing.Tax = updated.Tax;
                 existing.TotalAmount = updated.TotalAmount;
+                existing.Detail = updated.Detail;
                 existing.Status = existing.PaidAmount >= existing.TotalAmount ? "Paid"
                     : existing.PaidAmount > 0 ? "Partial" : "Unpaid";
                 if (!string.IsNullOrWhiteSpace(note)) existing.Note = note;
@@ -572,6 +575,7 @@ public class BillingStore
             PaidAt = i.PaidAt,
             Note = i.Note,
             Stay = stay,
+            Detail = i.Detail is null ? null : new InvoiceDetail { Id = i.Detail.Id, InvoiceId = i.Detail.InvoiceId, StayId = i.Detail.StayId, RoomCharge = i.Detail.RoomCharge, ServiceCharge = i.Detail.ServiceCharge, Surcharge = i.Detail.Surcharge, Discount = i.Detail.Discount, TaxRate = i.Detail.TaxRate, Tax = i.Detail.Tax, TotalAmount = i.Detail.TotalAmount, DepositApplied = i.Detail.DepositApplied, AmountDue = i.Detail.AmountDue },
             Payments = payments
         };
     }

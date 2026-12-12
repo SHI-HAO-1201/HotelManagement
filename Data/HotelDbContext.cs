@@ -27,6 +27,7 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
     public DbSet<ServiceItem> ServiceItems => Set<ServiceItem>();
     public DbSet<ServiceUsage> ServiceUsages => Set<ServiceUsage>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceDetail> InvoiceDetails => Set<InvoiceDetail>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ServiceReview> ServiceReviews => Set<ServiceReview>();
     public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
@@ -187,6 +188,16 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
                 .HasForeignKey(image => image.RoomId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<InvoiceDetail>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.InvoiceId).IsUnique();
+            entity.HasIndex(x => x.StayId).IsUnique();
+            entity.HasOne(x => x.Invoice).WithOne(x => x.Detail)
+                .HasForeignKey<InvoiceDetail>(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Stay).WithOne(x => x.InvoiceDetail)
+                .HasForeignKey<InvoiceDetail>(x => x.StayId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<SupportRequest>(entity =>
         {
             entity.HasKey(x => x.Id);
