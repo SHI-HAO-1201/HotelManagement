@@ -17,6 +17,8 @@ public class BookRoomModel(BookingStore store, BillingStore billingStore, HotelD
     [BindProperty(SupportsGet = true)] public int Guests { get; set; }
     [BindProperty] public BookingInput Input { get; set; } = new();
     public RoomCategoryItem? SelectedRoom { get; private set; }
+    public string? SelectedRoomImageUrl { get; private set; }
+    public string? SelectedRoomImageAltText { get; private set; }
     public List<RoomChoice> RoomChoices { get; private set; } = new();
     public List<RoomTypeOption> RoomTypeOptions { get; private set; } = new();
     public bool HasSelectedCategory { get; private set; }
@@ -148,7 +150,14 @@ public class BookRoomModel(BookingStore store, BillingStore billingStore, HotelD
                 (string.IsNullOrWhiteSpace(RoomCode) || string.Equals(room.Code, RoomCode, StringComparison.OrdinalIgnoreCase)));
         if (SelectedRoom is null) return;
 
-var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems.Where(item => item.Status == RoomInventoryStatus.Installed)).Include(room => room.RoomType)
+        var defaultPhoto = RoomPhotoCatalog.GetForRoomNumber(SelectedRoom.RoomNumber);
+        SelectedRoomImageUrl = defaultPhoto.Url;
+        SelectedRoomImageAltText = defaultPhoto.AltText;
+
+        var storedRoom = await db.Rooms.AsNoTracking()
+            .Include(room => room.InventoryItems.Where(item => item.Status == RoomInventoryStatus.Installed))
+            .Include(room => room.RoomType)
+            .Include(room => room.GalleryImages)
             .FirstOrDefaultAsync(room => room.RoomNumber == SelectedRoom.RoomNumber);
         if (storedRoom?.RoomType is { IsActive: false })
         {
@@ -158,6 +167,12 @@ var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryIte
         if (storedRoom is not null)
         {
             SelectedRoom.InventoryItems = storedRoom.InventoryItems.Select(item => new RoomInventoryItem(item.Category, item.Name, item.Quantity, item.Unit, item.IsEssential)).ToList();
+            var coverImage = storedRoom.GalleryImages.OrderBy(image => image.SortOrder).FirstOrDefault();
+            if (coverImage is not null && !string.IsNullOrWhiteSpace(coverImage.ImageUrl))
+            {
+                SelectedRoomImageUrl = coverImage.ImageUrl;
+                SelectedRoomImageAltText = coverImage.AltText;
+            }
         }
 
         var seasonalRates = await db.RoomPrices.AsNoTracking().Include(price => price.Room)
