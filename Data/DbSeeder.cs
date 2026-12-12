@@ -302,6 +302,7 @@ public static class DbSeeder
         var existingRooms = await db.Rooms
             .Include(room => room.Prices)
             .Include(room => room.InventoryItems)
+            .Include(room => room.GalleryImages)
             .ToDictionaryAsync(room => room.RoomNumber, StringComparer.OrdinalIgnoreCase);
 
         foreach (var roomData in HotelRoomCatalog.GetIndividualHotelRooms())
@@ -381,6 +382,31 @@ public static class DbSeeder
                 }
 
 
+            }
+
+            // Replace the former shared category images with one stable, unique photo per physical room.
+            foreach (var sharedImage in targetRoom.GalleryImages
+                         .Where(existing => existing.ImageUrl is "/images/room-city.jpg" or "/images/room-ocean.jpg")
+                         .ToList())
+            {
+                targetRoom.GalleryImages.Remove(sharedImage);
+            }
+
+            var roomImage = RoomPhotoCatalog.GetForRoomNumber(roomData.RoomNumber);
+            var primaryImage = targetRoom.GalleryImages.FirstOrDefault(existing => existing.SortOrder == 1);
+            if (primaryImage is not null)
+            {
+                primaryImage.ImageUrl = roomImage.Url;
+                primaryImage.AltText = roomImage.AltText;
+            }
+            else
+            {
+                targetRoom.GalleryImages.Add(new RoomGalleryImage
+                    {
+                        ImageUrl = roomImage.Url,
+                        AltText = roomImage.AltText,
+                        SortOrder = 1
+                    });
             }
         }
 

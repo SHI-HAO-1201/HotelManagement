@@ -124,13 +124,21 @@ public class BookRoomModel(BookingStore store, BillingStore billingStore, HotelD
         if (RoomChoices.Count == 0) return;
 
         var selected = RoomNumber.HasValue
-            ? RoomChoices.FirstOrDefault(r => r.RoomNumber == RoomNumber.Value)
+            ? RoomChoices.FirstOrDefault(room => room.RoomNumber == RoomNumber.Value
+                && (string.IsNullOrWhiteSpace(RoomCode) || room.Code.Equals(RoomCode, StringComparison.OrdinalIgnoreCase)))
             : null;
-        selected ??= RoomChoices.FirstOrDefault(r => r.IsAvailable) ?? RoomChoices[0];
+
+        if (selected is null && !string.IsNullOrWhiteSpace(RoomCode))
+        {
+            selected = RoomChoices.FirstOrDefault(room => room.Code.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) && room.IsAvailable)
+                ?? RoomChoices.FirstOrDefault(room => room.Code.Equals(RoomCode, StringComparison.OrdinalIgnoreCase));
+        }
+
+        selected ??= RoomChoices.FirstOrDefault(room => room.IsAvailable) ?? RoomChoices[0];
 
         RoomNumber = selected.RoomNumber;
         RoomCode = selected.Code;
-        SelectedCategoryAvailableCount = RoomChoices.Count(r => r.Code.Equals(selected.Code, StringComparison.OrdinalIgnoreCase) && r.IsAvailable);
+        SelectedCategoryAvailableCount = RoomChoices.Count(room => room.Code.Equals(selected.Code, StringComparison.OrdinalIgnoreCase) && room.IsAvailable);
     }
 
     private async Task LoadSelectedRoomAsync()

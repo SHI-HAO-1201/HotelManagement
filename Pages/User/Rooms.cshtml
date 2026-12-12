@@ -104,7 +104,7 @@
         <div>
             <span class="section-divider mb-1">Không gian lưu trú</span>
             <h2 class="fw-bold mb-0">
-                Có @Model.CategorySummaries.Count hạng phòng phù hợp (@Model.Rooms.Count phòng)
+                Tìm thấy @Model.Rooms.Count phòng phù hợp
                 <span class="fs-6 fw-normal text-muted">(@nights đêm • từ @Model.CheckIn.ToString("dd/MM") đến @Model.CheckOut.ToString("dd/MM/yyyy"))</span>
             </h2>
         </div>
@@ -116,11 +116,11 @@
         }
     </div>
 
-    @if (!Model.CategorySummaries.Any())
+    @if (!Model.Rooms.Any())
     {
         <div class="p-5 bg-white rounded-4 border text-center">
             <i class="bi bi-search fs-1 text-warning mb-2 d-block"></i>
-            <h5 class="fw-bold">Không tìm thấy hạng phòng khớp bộ lọc</h5>
+            <h5 class="fw-bold">Không tìm thấy phòng phù hợp</h5>
             <p class="text-muted small">Bạn có thể chọn lại số lượng khách hoặc xem toàn bộ 60 phòng hiện có.</p>
             <a asp-page="/User/Rooms" class="btn btn-dark rounded-pill px-4">Xem tất cả hạng phòng</a>
         </div>
@@ -129,12 +129,15 @@
     {
         <div class="row g-4 align-items-stretch">
             @{ var idx = 0; }
-            @foreach (var summary in Model.CategorySummaries)
+            @foreach (var room in Model.Rooms)
             {
-                var room = summary.Representative;
+                var galleryImages = Model.GalleryByRoom.GetValueOrDefault(room.RoomNumber) ?? new List<RoomGalleryImage>();
+                var coverImage = galleryImages.FirstOrDefault();
                 var delay = (idx % 3) * 100;
                 idx++;
                 var totalEstimate = room.PricePerNight * nights;
+                var statusText = room.IsUnderMaintenance ? "Đang bảo trì" : room.IsAvailable ? "Còn trống" : "Đã có khách";
+                var statusClass = room.IsUnderMaintenance ? "bg-warning text-dark" : room.IsAvailable ? "bg-success" : "bg-danger";
 
                 <div class="col-12 col-xl-6" data-reveal="up" data-delay="@delay">
                     <div class="room-catalog-card h-100">
@@ -143,14 +146,16 @@
                             <div class="col-md-5">
                                 <div class="room-catalog-visual @room.VisualTheme h-100 room-inventory-trigger"
                                      role="button" tabindex="0" aria-haspopup="dialog"
-                                     aria-label="Nhấp đúp để xem thông tin chính của hạng phòng @room.Name"
-                                     data-summary-template="room-summary-@room.Code"
+                                     aria-label="Nhấp đúp để xem thông tin phòng @room.RoomNumber"
+                                     data-summary-template="room-summary-@room.RoomNumber"
                                      data-room-number="@room.RoomNumber">
+                                    @if (coverImage is not null)
+                                    {
+                                        <img class="room-catalog-photo" src="@coverImage.ImageUrl" alt="@coverImage.AltText" loading="lazy" />
+                                    }
                                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                                         <span class="badge bg-warning text-dark fw-bold">@room.Badge</span>
-                                        <span class="badge @(summary.AvailableCount > 0 ? "bg-success" : "bg-secondary")">
-                                            @(summary.AvailableCount > 0 ? $"Còn {summary.AvailableCount}/{summary.TotalCount} phòng trống" : "Hết phòng")
-                                        </span>
+                                        <span class="badge @statusClass">Phòng @room.RoomNumber · @statusText</span>
                                     </div>
     
                                     <div class="my-2">
@@ -158,7 +163,7 @@
                                         <div class="small suite-meta">@room.VietnameseTitle</div>
                                         <h4 class="fw-bold text-white mb-1">@room.Name</h4>
                                         <div class="small suite-meta">
-                                            <i class="bi bi-layers me-1 text-warning"></i>@summary.FloorsText • <strong>@room.AreaSqm m²</strong>
+                                            <i class="bi bi-layers me-1 text-warning"></i>Tầng @room.Floor • <strong>@room.AreaSqm m²</strong>
                                         </div>
                                     </div>
     
@@ -229,10 +234,11 @@
                                         </div>
 
                                         <div class="room-booking-actions d-grid gap-2">
-                                            @if (summary.AvailableCount > 0)
+                                            @if (room.IsAvailable)
                                             {
                                                 <a asp-page="/User/BookRoom"
                                                    asp-route-roomCode="@room.Code"
+                                                   asp-route-roomNumber="@room.RoomNumber"
                                                    asp-route-checkIn="@Model.CheckIn.ToString("yyyy-MM-dd")"
                                                    asp-route-checkOut="@Model.CheckOut.ToString("yyyy-MM-dd")"
                                                    asp-route-guests="@Model.Guests"
@@ -253,10 +259,22 @@
                         </div>
                     </div>
 
-                    <template id="room-summary-@room.Code">
+                    <template id="room-summary-@room.RoomNumber">
+                        @if (galleryImages.Count > 0)
+                        {
+                            <div class="room-gallery-strip mb-4" aria-label="Hình ảnh phòng @room.RoomNumber">
+                                @foreach (var image in galleryImages)
+                                {
+                                    <figure class="room-gallery-slide mb-0">
+                                        <img src="@image.ImageUrl" alt="@image.AltText" loading="lazy" />
+                                        <figcaption>@image.AltText</figcaption>
+                                    </figure>
+                                }
+                            </div>
+                        }
                         <div class="room-inventory-summary d-flex flex-wrap gap-2 mb-3">
                             <span class="room-spec-pill">@room.Name</span>
-                            <span class="room-spec-pill">@summary.FloorsText</span>
+                            <span class="room-spec-pill">Phòng @room.RoomNumber · Tầng @room.Floor</span>
                             <span class="room-spec-pill">Sức chứa @room.MaxGuests khách</span>
                         </div>
                         <p class="text-muted mb-3">@room.ViewDescription</p>
