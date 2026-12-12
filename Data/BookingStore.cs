@@ -175,10 +175,12 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
     {
         using var db = dbFactory.CreateDbContext();
         var booking = db.Bookings.Include(b => b.Customer).FirstOrDefault(b => b.Id == id);
-        if (booking == null || !string.Equals(booking.Customer.Phone, phone.Trim(), StringComparison.OrdinalIgnoreCase)
-            || booking.Status == "Cancelled") return false;
-        booking.Status = "Cancelled";
-        db.SaveChanges();
+        if (booking == null || !string.Equals(booking.Customer.Phone, phone.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
+        if (booking.Status != "Cancelled")
+        {
+            booking.Status = "Cancelled";
+            db.SaveChanges();
+        }
         return true;
     }
 
