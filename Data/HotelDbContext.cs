@@ -198,6 +198,7 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             entity.HasOne(x => x.Stay).WithOne(x => x.InvoiceDetail)
                 .HasForeignKey<InvoiceDetail>(x => x.StayId).OnDelete(DeleteBehavior.Restrict);
         });
+
         modelBuilder.Entity<SupportRequest>(entity =>
         {
             entity.HasKey(x => x.Id);

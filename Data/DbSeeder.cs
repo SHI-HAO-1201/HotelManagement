@@ -393,14 +393,20 @@ public static class DbSeeder
             }
 
             var roomImage = RoomPhotoCatalog.GetForRoomNumber(roomData.RoomNumber);
-            if (!targetRoom.GalleryImages.Any(existing => existing.ImageUrl == roomImage.Url))
+            var primaryImage = targetRoom.GalleryImages.FirstOrDefault(existing => existing.SortOrder == 1);
+            if (primaryImage is not null)
+            {
+                primaryImage.ImageUrl = roomImage.Url;
+                primaryImage.AltText = roomImage.AltText;
+            }
+            else
             {
                 targetRoom.GalleryImages.Add(new RoomGalleryImage
-                {
-                    ImageUrl = roomImage.Url,
-                    AltText = roomImage.AltText,
-                    SortOrder = 1
-                });
+                    {
+                        ImageUrl = roomImage.Url,
+                        AltText = roomImage.AltText,
+                        SortOrder = 1
+                    });
             }
         }
 
