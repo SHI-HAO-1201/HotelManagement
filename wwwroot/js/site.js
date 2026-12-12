@@ -12,6 +12,25 @@
         });
     }
 
+    // Navigation transitions must not remain above Bootstrap dialogs.
+    document.addEventListener("show.bs.modal", clearPageTransitionEffects);
+    document.addEventListener("shown.bs.modal", clearPageTransitionEffects);
+    document.addEventListener("click", function (event) {
+        if (event.target.closest("[data-bs-toggle='modal'], [data-bs-target]")) {
+            clearPageTransitionEffects();
+        }
+    });
+    document.addEventListener("hidden.bs.modal", function () {
+        if (!document.querySelector(".modal.show")) {
+            document.body.classList.remove("modal-open");
+            document.querySelectorAll(".modal-backdrop").forEach(function (backdrop) {
+                backdrop.remove();
+            });
+        }
+        clearPageTransitionEffects();
+    });
+
+
     function closeRoomInventory() {
         if (!inventoryModalElement) return;
 

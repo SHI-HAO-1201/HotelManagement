@@ -52,7 +52,7 @@ body {
     inset: 0;
     background: radial-gradient(circle at center, rgba(234, 179, 8, 0.14), rgba(11, 17, 32, 0.72));
     backdrop-filter: blur(4px);
-    z-index: 1990;
+    z-index: 1030;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.28s ease;
@@ -920,4 +920,99 @@ body.room-inventory-open { overflow: hidden; }
     font-weight: 400;
     font-size: 0.78rem;
     opacity: 0.75;
+}
+.room-choice-scroll {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem 0.1rem 0.85rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: #c7a332 #eee8dc;
+}
+
+.room-choice-card {
+    flex: 0 0 205px;
+    min-height: 132px;
+    scroll-snap-align: start;
+}
+
+.room-choice-scroll::-webkit-scrollbar { height: 9px; }
+.room-choice-scroll::-webkit-scrollbar-track { background: #eee8dc; border-radius: 999px; }
+.room-choice-scroll::-webkit-scrollbar-thumb { background: #c7a332; border-radius: 999px; }
+.invoice-actions .btn {
+    min-width: 190px;
+    border-radius: 0.65rem;
+    font-weight: 600;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.invoice-pay-btn {
+    color: var(--hotel-navy);
+    background: var(--hotel-gold);
+    border: 1px solid var(--hotel-gold-dark);
+}
+.invoice-pay-btn:hover, .invoice-pay-btn:focus-visible {
+    color: var(--hotel-navy);
+    background: var(--hotel-gold-bright);
+    border-color: var(--hotel-gold-dark);
+}
+
+.invoice-cancel-btn {
+    color: var(--hotel-navy);
+    background: #fff;
+    border: 1px solid #64748b;
+}
+.invoice-cancel-btn:hover, .invoice-cancel-btn:focus-visible {
+    color: #fff;
+    background: #334155;
+    border-color: #334155;
+}
+.invoice-qr-modal {
+    border: 1px solid var(--hotel-gold-line);
+    border-radius: 1rem;
+    overflow: hidden;
+}
+.invoice-qr-modal .modal-header { background: var(--hotel-navy); color: #fff; }
+.invoice-qr-modal .modal-header .text-muted { color: #cbd5e1 !important; }
+.invoice-qr-frame {
+    position: relative;
+    width: min(100%, 300px);
+    aspect-ratio: 1;
+    margin: 0 auto;
+    padding: 0.75rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+    background: #fff;
+}
+.invoice-qr-frame img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; }
+.invoice-qr-placeholder {
+    position: absolute;
+    inset: 0.75rem;
+    display: grid;
+    place-content: center;
+    color: #475569;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 10px, #f1f5f9 10px, #f1f5f9 20px);
+}
+.invoice-qr-modal .modal-header .btn-close {
+    filter: invert(1) grayscale(100%);
+    opacity: 0.95;
+}
+.invoice-close-btn {
+    color: var(--hotel-navy);
+    background: #f1f5f9;
+    border: 1px solid #94a3b8;
+    border-radius: 0.65rem;
+    font-weight: 600;
+}
+.invoice-close-btn:hover, .invoice-close-btn:focus-visible {
+    color: #fff;
+    background: #334155;
+    border-color: #334155;
+}
+@media (max-width: 575.98px) {
+    .invoice-qr-modal .modal-footer { justify-content: center !important; }
 }

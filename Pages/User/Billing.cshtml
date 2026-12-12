@@ -12,6 +12,7 @@
 </style>
 
 <div class="container py-5">
+    @if (!string.IsNullOrWhiteSpace(Model.FlashMessage)) { <div class="alert alert-info">@Model.FlashMessage</div> }
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-2 mb-2">AURELIA GRAND • TRA CỨU TÀI CHÍNH</span>
@@ -67,6 +68,8 @@
                 };
                 var statusText = inv.Status switch
                 {
+                    "PendingPayment" => "Chờ thanh toán QR",
+                    "Cancelled" => "Đã hủy đặt phòng",
                     "Paid" => "Đã thanh toán đủ",
                     "Partial" => "Đã thanh toán một phần",
                     _ => "Chưa thanh toán"
@@ -173,6 +176,7 @@
                                         <div>
                                             <span class="fw-semibold">@p.PaymentCode</span>
                                             <span class="badge bg-light text-dark border mx-2">@p.Method</span>
+                                            <span class="badge @(p.Status == "Completed" ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis")">@(p.Status == "Completed" ? "\u0054h\u00e0nh c\u00f4ng" : "Th\u1ea5t b\u1ea1i")</span>
                                             @if (!string.IsNullOrEmpty(p.TransactionRef))
                                             {
                                                 <span class="text-muted">Mã GD: @p.TransactionRef •</span>
@@ -182,6 +186,35 @@
                                         <span class="fw-bold text-success">+@p.Amount.ToString("N0") đ</span>
                                     </div>
                                 }
+                            </div>
+                        }
+                        @if (inv.BookingId.HasValue && inv.Status == "PendingPayment")
+                        {
+                            <div class="invoice-actions d-flex flex-wrap justify-content-end gap-2 mt-4 no-print">
+                                <button class="btn invoice-pay-btn" type="button" data-bs-toggle="modal" data-bs-target="#qrPaymentModal-@inv.Id">Thanh to&#225;n QR</button>
+                                <form method="post" asp-page-handler="CancelBooking" onsubmit="return confirm('B&#7841;n ch&#7855;c ch&#7855;n mu&#7889;n h&#7911;y &#273;&#7863;t ph&#242;ng n&#224;y?')"><input type="hidden" name="bookingId" value="@inv.BookingId" /><button class="btn invoice-cancel-btn" type="submit">H&#7911;y &#273;&#7863;t ph&#242;ng</button></form>
+                            </div>
+                            <div class="modal fade no-print" id="qrPaymentModal-@inv.Id" tabindex="-1" aria-labelledby="qrPaymentTitle-@inv.Id" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered"><div class="modal-content invoice-qr-modal">
+                                    <div class="modal-header">
+                                        <div><h2 class="modal-title h5 fw-bold" id="qrPaymentTitle-@inv.Id">Thanh to&#225;n h&#243;a &#273;&#417;n @inv.InvoiceCode</h2><small class="text-muted">S&#7889; ti&#7873;n: @inv.RemainingAmount.ToString("N0") &#273;</small></div>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="&#272;&#243;ng"></button>
+                                    </div>
+                                    <div class="modal-body text-center">
+                                        <p class="mb-3">Qu&#233;t m&#227; QR b&#7857;ng &#7913;ng d&#7909;ng ng&#226;n h&#224;ng &#273;&#7875; chuy&#7875;n kho&#7843;n.</p>
+                                        <div class="invoice-qr-frame">
+                                            <!-- Replace this file with your bank transfer QR image. -->
+                                            <img src="/images/payment-qr.png" alt="M&#227; QR chuy&#7875;n kho&#7843;n" onload="this.nextElementSibling.hidden=true" onerror="this.hidden=true" />
+                                            <div class="invoice-qr-placeholder">Th&#234;m &#7843;nh QR c&#7911;a b&#7841;n t&#7841;i<br /><code>wwwroot/images/payment-qr.png</code></div>
+                                        </div>
+                                        <p class="small text-muted mt-3 mb-0">Sau khi chuy&#7875;n kho&#7843;n, ch&#7885;n k&#7871;t qu&#7843; b&#234;n d&#432;&#7899;i &#273;&#7875; ghi nh&#7853;n.</p>
+                                    </div>
+                                    <div class="modal-footer justify-content-between">
+                                        <form method="post" asp-page-handler="PayQr" class="qr-payment-form"><input type="hidden" name="invoiceId" value="@inv.Id" /><input type="hidden" name="outcome" value="failure" /><button class="btn invoice-cancel-btn" type="submit">Thanh to&#225;n th&#7845;t b&#7841;i</button></form>
+                                        <form method="post" asp-page-handler="PayQr" class="qr-payment-form"><input type="hidden" name="invoiceId" value="@inv.Id" /><input type="hidden" name="outcome" value="success" /><button class="btn invoice-pay-btn" type="submit">T&#244;i &#273;&#227; chuy&#7875;n kho&#7843;n</button></form>
+                                        <button type="button" class="btn invoice-close-btn" data-bs-dismiss="modal">&#272;&#243;ng</button>
+                                    </div>
+                                </div></div>
                             </div>
                         }
                     </div>

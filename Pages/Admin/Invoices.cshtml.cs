@@ -51,7 +51,7 @@ public class InvoicesModel(BillingStore billingStore, StayServiceStore stayStore
 
     public IActionResult OnPostPay(int invoiceId, decimal amount, string method, string? transactionRef, string? note)
     {
-        var payment = billingStore.RecordPayment(invoiceId, amount, method, transactionRef, note, out var error);
+        var payment = billingStore.RecordPayment(invoiceId, amount, "QR", transactionRef, note, out var error);
         if (payment == null)
             FlashError = error ?? "Không thể ghi nhận thanh toán.";
         else

@@ -130,6 +130,8 @@
             <input type="hidden" name="To" value="@toStr" />
             <select name="StatusFilter" class="form-select form-select-sm" style="width:auto;">
                 <option value="All" selected="@(Model.StatusFilter is null or "All")">Tất cả trạng thái</option>
+                <option value="PendingPayment" selected="@(Model.StatusFilter == "PendingPayment")">Chờ thanh toán QR</option>
+                <option value="Cancelled" selected="@(Model.StatusFilter == "Cancelled")">Đã hủy</option>
                 <option value="Unpaid" selected="@(Model.StatusFilter == "Unpaid")">Chưa thanh toán</option>
                 <option value="Partial" selected="@(Model.StatusFilter == "Partial")">Thanh toán một phần</option>
                 <option value="Paid" selected="@(Model.StatusFilter == "Paid")">Đã thanh toán</option>
@@ -167,6 +169,8 @@
                     {
                         "Paid" => "bg-success-subtle text-success-emphasis",
                         "Partial" => "bg-warning-subtle text-warning-emphasis",
+                        "PendingPayment" => "bg-info-subtle text-info-emphasis",
+                        "Cancelled" => "bg-secondary-subtle text-secondary-emphasis",
                         _ => "bg-danger-subtle text-danger-emphasis"
                     };
                     var statusText = inv.Status switch
@@ -190,7 +194,7 @@
                         <td class="text-end fw-bold">@inv.TotalAmount.ToString("N0") đ</td>
                         <td class="text-end">
                             <div class="text-success small">@inv.PaidAmount.ToString("N0") đ</div>
-                            @if (inv.RemainingAmount > 0)
+                            @if (inv.RemainingAmount > 0 && inv.Status != "Cancelled")
                             {
                                 <div class="text-danger small fw-semibold">Còn: @inv.RemainingAmount.ToString("N0") đ</div>
                             }
@@ -204,7 +208,7 @@
                                 <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#detailModal-@inv.Id">
                                     Chi tiết
                                 </button>
-                                @if (inv.RemainingAmount > 0)
+                                @if (inv.RemainingAmount > 0 && inv.Status != "Cancelled")
                                 {
                                     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#payModal-@inv.Id">
                                         Thanh toán
@@ -314,8 +318,8 @@
                             @foreach (var p in inv.Payments)
                             {
                                 <li class="list-group-item d-flex justify-content-between px-0">
-                                    <span><strong>@p.PaymentCode</strong> • @p.Method @(string.IsNullOrEmpty(p.TransactionRef) ? "" : $"({p.TransactionRef})") - @p.PaidAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
-                                    <span class="fw-semibold text-success">+@p.Amount.ToString("N0") đ</span>
+                                    <span><strong>@p.PaymentCode</strong> &bull; @p.Method <span class="badge @(p.Status == "Completed" ? "bg-success" : "bg-danger")">@(p.Status == "Completed" ? "\u0054h\u00e0nh c\u00f4ng" : "Th\u1ea5t b\u1ea1i")</span> @(string.IsNullOrEmpty(p.TransactionRef) ? "" : $"({p.TransactionRef})") - @p.PaidAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                    <span class="fw-semibold @(p.Status == "Completed" ? "text-success" : "text-danger")">@(p.Status == "Completed" ? "+" : "")@p.Amount.ToString("N0") &#273;</span>
                                 </li>
                             }
                         </ul>
@@ -330,7 +334,7 @@
     </div>
 
     <!-- Payment Modal -->
-    @if (inv.RemainingAmount > 0)
+    @if (inv.RemainingAmount > 0 && inv.Status != "Cancelled")
     {
         <div class="modal fade no-print" id="payModal-@inv.Id" tabindex="-1">
             <div class="modal-dialog">
@@ -348,9 +352,7 @@
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Phương thức thanh toán</label>
                             <select name="method" class="form-select">
-                                <option value="Cash">Tiền mặt (Cash)</option>
-                                <option value="Transfer">Chuyển khoản (Transfer)</option>
-                                <option value="Card">Thẻ ngân hàng (Card)</option>
+                                <option value="QR">QR</option>
                                 <option value="QR">Quét mã QR</option>
                             </select>
                         </div>
