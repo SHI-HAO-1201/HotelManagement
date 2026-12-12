@@ -525,7 +525,7 @@ main.page-enter {
 }
 /* ================= DANH SÁCH PHÒNG CHI TIẾT ================= */
 .room-catalog-section {
-    max-width: 1240px;
+    max-width: 1880px;
     margin-inline: auto;
     padding-inline: clamp(1rem, 2vw, 1.5rem);
 }
@@ -583,6 +583,19 @@ main.page-enter {
 .room-catalog-visual > * {
     position: relative;
     z-index: 1;
+}
+
+.room-catalog-visual > .room-catalog-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    padding: 0;
 }
 
 .room-inventory-trigger {
