@@ -14,6 +14,15 @@
 
     // Navigation transitions must not remain above Bootstrap dialogs.
     document.addEventListener("show.bs.modal", clearPageTransitionEffects);
+
+    // Invoice QR dialogs must sit outside the transformed page animation root;
+    // otherwise the body-level Bootstrap backdrop can render above the dialog.
+    document.querySelectorAll(".invoice-qr-modal").forEach(function (content) {
+        const modal = content.closest(".modal");
+        if (modal && modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+    });
     document.addEventListener("shown.bs.modal", clearPageTransitionEffects);
     document.addEventListener("click", function (event) {
         if (event.target.closest("[data-bs-toggle='modal'], [data-bs-target]")) {
