@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Pages.User;
 
-public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanceStore maintenanceStore) : PageModel
+public class BookRoomModel(BookingStore store, BillingStore billingStore, HotelDbContext db, RoomMaintenanceStore maintenanceStore) : PageModel
 {
     [BindProperty(SupportsGet = true)] public int? RoomNumber { get; set; }
     [BindProperty(SupportsGet = true)] public string? RoomCode { get; set; }
@@ -17,7 +17,9 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     [BindProperty(SupportsGet = true)] public int Guests { get; set; }
     [BindProperty] public BookingInput Input { get; set; } = new();
     public RoomCategoryItem? SelectedRoom { get; private set; }
-    public List<RoomTypeChoice> RoomTypeChoices { get; private set; } = new();
+    public List<RoomChoice> RoomChoices { get; private set; } = new();
+    public List<RoomTypeOption> RoomTypeOptions { get; private set; } = new();
+    public bool HasSelectedCategory { get; private set; }
     public int SelectedCategoryAvailableCount { get; private set; }
     public string? SuccessMessage { get; private set; }
     public string? CleaningNotice { get; private set; }
@@ -28,6 +30,7 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     {
         NormalizeDates();
         await LoadRoomTypeChoicesAsync();
+        HasSelectedCategory = !string.IsNullOrWhiteSpace(RoomCode) || RoomNumber.HasValue;
         ResolveSelectedCategoryRoom();
         await LoadSelectedRoomAsync();
         if (SelectedRoom is null) return RedirectToPage("/User/Rooms");
@@ -49,27 +52,25 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     {
         NormalizeDates();
         await LoadRoomTypeChoicesAsync();
+        HasSelectedCategory = !string.IsNullOrWhiteSpace(RoomCode) || RoomNumber.HasValue;
         ResolveSelectedCategoryRoom();
         await LoadSelectedRoomAsync();
         if (SelectedRoom is null) return NotFound();
         if (!ModelState.IsValid) return Page();
 
         var booking = store.CreateBooking(Input.FullName, Input.Phone, Input.Email, CheckIn,
-            CheckOut, new[] { RoomNumber!.Value }, Input.Note, out var error, out var warning);
+            CheckOut, new[] { RoomNumber!.Value }, Input.Note, out var error, out _);
         if (booking == null)
         {
             ModelState.AddModelError(string.Empty, error!);
             return Page();
         }
 
-        SuccessMessage = $"Yêu cầu đã được gửi. Mã đặt phòng: {booking.BookingCode}. Khách sạn sẽ liên hệ xác nhận.";
-        if (warning is not null) TempData["CleaningWarning"] = warning;
-        ModelState.Clear();
-        Input = new BookingInput();
-        await LoadRoomTypeChoicesAsync();
-        ResolveSelectedCategoryRoom();
-        await LoadSelectedRoomAsync();
-        return Page();
+        var invoice = billingStore.CreateBookingInvoice(booking, SelectedRoom.PricePerNight);
+        TempData["FlashMessage"] = $"Đặt phòng thành công. Hóa đơn {invoice.InvoiceCode} đã được tạo; bạn có thể xác nhận thanh toán QR hoặc hủy đặt phòng tại đây.";
+        return RedirectToPage("/User/Billing", new { Query = invoice.InvoiceCode });
+
+
     }
 
     private void NormalizeDates()
@@ -109,60 +110,35 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
             r.IsAvailable = !unavailable.Contains(num) && !r.IsUnderMaintenance;
         }
 
-        RoomTypeChoices = rooms
-            .GroupBy(r => r.Code, StringComparer.OrdinalIgnoreCase)
-            .Select(g =>
-            {
-                var firstAvailable = g.FirstOrDefault(r => r.IsAvailable);
-                var rep = firstAvailable ?? g.First();
-                return new RoomTypeChoice(
-                    rep.Code,
-                    rep.Name,
-                    rep.VietnameseTitle,
-                    rep.Badge,
-                    rep.PricePerNight,
-                    rep.MaxGuests,
-                    g.Count(r => r.IsAvailable),
-                    g.Count(),
-                    firstAvailable is not null ? int.Parse(firstAvailable.RoomNumber) : null,
-                    int.Parse(rep.RoomNumber));
-            })
+        RoomChoices = rooms.Select(r => new RoomChoice(
+            int.Parse(r.RoomNumber), r.Code, r.Name, r.VietnameseTitle, r.Badge,
+            r.PricePerNight, r.MaxGuests, r.IsAvailable, r.IsUnderMaintenance)).ToList();
+        RoomTypeOptions = rooms.GroupBy(r => r.Code, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new RoomTypeOption(group.Key, group.First().Name, group.First().Badge,
+                group.Count(room => room.IsAvailable), group.Min(room => room.PricePerNight)))
             .ToList();
     }
 
     private void ResolveSelectedCategoryRoom()
     {
-        if (RoomTypeChoices.Count == 0) return;
-        var requestedRoomNumber = RoomNumber;
+        if (RoomChoices.Count == 0) return;
 
-        // If navigated with RoomNumber only, infer RoomCode from catalog
-        if (string.IsNullOrWhiteSpace(RoomCode) && RoomNumber.HasValue)
+        var selected = RoomNumber.HasValue
+            ? RoomChoices.FirstOrDefault(room => room.RoomNumber == RoomNumber.Value
+                && (string.IsNullOrWhiteSpace(RoomCode) || room.Code.Equals(RoomCode, StringComparison.OrdinalIgnoreCase)))
+            : null;
+
+        if (selected is null && !string.IsNullOrWhiteSpace(RoomCode))
         {
-            var matched = HotelRoomCatalog.GetIndividualHotelRooms()
-                .FirstOrDefault(r => int.TryParse(r.RoomNumber, out var n) && n == RoomNumber.Value);
-            if (matched is not null) RoomCode = matched.Code;
+            selected = RoomChoices.FirstOrDefault(room => room.Code.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) && room.IsAvailable)
+                ?? RoomChoices.FirstOrDefault(room => room.Code.Equals(RoomCode, StringComparison.OrdinalIgnoreCase));
         }
 
-        var choice = !string.IsNullOrWhiteSpace(RoomCode)
-            ? RoomTypeChoices.FirstOrDefault(c => c.Code.Equals(RoomCode, StringComparison.OrdinalIgnoreCase))
-            : null;
+        selected ??= RoomChoices.FirstOrDefault(room => room.IsAvailable) ?? RoomChoices[0];
 
-        choice ??= RoomTypeChoices.FirstOrDefault(c => c.AvailableCount > 0) ?? RoomTypeChoices[0];
-
-        RoomCode = choice.Code;
-        SelectedCategoryAvailableCount = choice.AvailableCount;
-
-        // Keep a specific room selected from the room list. If no room was requested,
-        // choose an available room from the selected category.
-        var requestedRoom = requestedRoomNumber.HasValue
-            ? HotelRoomCatalog.GetIndividualHotelRooms().FirstOrDefault(room =>
-                int.TryParse(room.RoomNumber, out var number)
-                && number == requestedRoomNumber.Value
-                && room.Code.Equals(choice.Code, StringComparison.OrdinalIgnoreCase))
-            : null;
-        RoomNumber = requestedRoom is not null
-            ? requestedRoomNumber
-            : choice.FirstAvailableRoomNumber ?? choice.RepresentativeRoomNumber;
+        RoomNumber = selected.RoomNumber;
+        RoomCode = selected.Code;
+        SelectedCategoryAvailableCount = RoomChoices.Count(room => room.Code.Equals(selected.Code, StringComparison.OrdinalIgnoreCase) && room.IsAvailable);
     }
 
     private async Task LoadSelectedRoomAsync()
@@ -211,17 +187,11 @@ var storedRoom = await db.Rooms.AsNoTracking().Include(room => room.InventoryIte
     }
 }
 
-public record RoomTypeChoice(
-    string Code,
-    string Name,
-    string VietnameseTitle,
-    string Badge,
-    decimal PricePerNight,
-    int MaxGuests,
-    int AvailableCount,
-    int TotalCount,
-    int? FirstAvailableRoomNumber,
-    int RepresentativeRoomNumber);
+public record RoomChoice(
+    int RoomNumber, string Code, string Name, string VietnameseTitle, string Badge,
+    decimal PricePerNight, int MaxGuests, bool IsAvailable, bool IsUnderMaintenance);
+
+public record RoomTypeOption(string Code, string Name, string Badge, int AvailableCount, decimal StartingPrice);
 
 public class BookingInput
 {

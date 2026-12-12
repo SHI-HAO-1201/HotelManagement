@@ -13,6 +13,12 @@ public class Invoice
 
     public int StayId { get; set; }
 
+    [NotMapped]
+    public int? BookingId { get; set; }
+
+    [NotMapped]
+    public int? PersistentId { get; set; }
+
     [StringLength(24)]
     public string StayCode { get; set; } = "";
 

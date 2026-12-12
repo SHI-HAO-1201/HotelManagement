@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Json;
 using HotelManagement.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Data;
 
@@ -11,6 +13,7 @@ public class BillingStore
 {
     private readonly object _sync = new();
     private readonly StayServiceStore _stayStore;
+    private readonly IDbContextFactory<HotelDbContext> _dbFactory;
 
     private readonly List<Invoice> _invoices = new();
     private readonly List<Payment> _payments = new();
@@ -20,9 +23,10 @@ public class BillingStore
     private int _nextPaymentId = 1;
     private int _nextReviewId = 1;
 
-    public BillingStore(StayServiceStore stayStore)
+    public BillingStore(StayServiceStore stayStore, IDbContextFactory<HotelDbContext> dbFactory)
     {
         _stayStore = stayStore;
+        _dbFactory = dbFactory;
         SeedInitialData();
     }
 
@@ -199,10 +203,65 @@ public class BillingStore
 
     // ==================== INVOICES & CHECKOUT ====================
 
+    public Invoice CreateBookingInvoice(Booking booking, decimal pricePerNight)
+    {
+        lock (_sync)
+        {
+            var existing = _invoices.FirstOrDefault(i => i.BookingId == booking.Id);
+            if (existing != null) return CloneInvoiceWithDetails(existing);
+            var nights = Math.Max(1, (booking.CheckOut.Date - booking.CheckIn.Date).Days);
+            var roomCharge = pricePerNight * nights;
+            var tax = Math.Round(roomCharge * 0.08m, 0, MidpointRounding.AwayFromZero);
+            var invoice = new Invoice
+            {
+                Id = _nextInvoiceId++, InvoiceCode = $"HD{DateTime.UtcNow:yyMMdd}{_nextInvoiceId - 1:D4}",
+                BookingId = booking.Id, StayId = 0, StayCode = booking.BookingCode,
+                CustomerName = booking.Customer.FullName, CustomerPhone = booking.Customer.Phone,
+                RoomNumber = booking.Details[0].RoomNumber, RoomType = booking.Details[0].RoomType,
+                Nights = nights, RoomCharge = roomCharge, Tax = tax, TotalAmount = roomCharge + tax,
+                Status = "PendingPayment", CreatedAt = DateTime.UtcNow,
+                Note = "Hóa đơn đặt phòng · chờ thanh toán QR"
+            };
+            using (var db = _dbFactory.CreateDbContext())
+            {
+                invoice.PersistentId = booking.Id;
+            }
+            invoice.Detail = new InvoiceDetail { InvoiceId = invoice.Id, RoomCharge = roomCharge, TaxRate = 0.08m, Tax = tax, TotalAmount = invoice.TotalAmount, AmountDue = invoice.TotalAmount };
+            SavePersistentBookingInvoice(invoice);
+            _invoices.Add(invoice);
+            return CloneInvoiceWithDetails(invoice);
+        }
+    }
+
+    public bool CancelBookingInvoice(int bookingId, string phone)
+    {
+        lock (_sync)
+        {
+            var invoice = _invoices.FirstOrDefault(i => i.BookingId == bookingId);
+            if (invoice == null || !string.Equals(invoice.CustomerPhone, phone.Trim(), StringComparison.OrdinalIgnoreCase)
+                || invoice.Status != "PendingPayment") return false;
+            invoice.Status = "Cancelled";
+            invoice.Note = "Khách đã hủy đặt phòng.";
+            return true;
+        }
+    }
+
+    public Invoice? GetBookingInvoice(int bookingId, string phone)
+    {
+        lock (_sync)
+        {
+            SyncPersistedBookingInvoices();
+            var invoice = _invoices.FirstOrDefault(i => i.BookingId == bookingId &&
+                string.Equals(i.CustomerPhone, phone.Trim(), StringComparison.OrdinalIgnoreCase));
+            return invoice == null ? null : CloneInvoiceWithDetails(invoice);
+        }
+    }
+
     public List<Invoice> GetInvoices(string? status = null, string? query = null)
     {
         lock (_sync)
         {
+            SyncPersistedBookingInvoices();
             var items = _invoices.AsEnumerable();
 
             if (!string.IsNullOrWhiteSpace(status) && !status.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -232,6 +291,7 @@ public class BillingStore
     {
         lock (_sync)
         {
+            SyncPersistedBookingInvoices();
             var inv = _invoices.FirstOrDefault(i => i.Id == id);
             return inv == null ? null : CloneInvoiceWithDetails(inv);
         }
@@ -305,6 +365,8 @@ public class BillingStore
                 error = "Không tìm thấy hóa đơn.";
                 return null;
             }
+            if (invoice.Status == "Cancelled")
+            { error = "Hóa đơn đã bị hủy."; return null; }
             if (amount <= 0)
             {
                 error = "Số tiền thanh toán phải lớn hơn 0.";
@@ -335,10 +397,35 @@ public class BillingStore
             };
 
             _payments.Add(payment);
+            invoice.Payments.Add(ClonePayment(payment));
             invoice.PaidAmount += amount;
             invoice.PaidAt = payment.PaidAt;
             invoice.Status = invoice.PaidAmount >= invoice.TotalAmount ? "Paid" : "Partial";
+            SavePersistentBookingInvoice(invoice);
 
+            return ClonePayment(payment);
+        }
+    }
+
+    public Payment? RecordFailedPaymentAttempt(int invoiceId, string? note, out string? error)
+    {
+        lock (_sync)
+        {
+            error = null;
+            var invoice = _invoices.FirstOrDefault(i => i.Id == invoiceId);
+            if (invoice == null) { error = "Không tìm thấy hóa đơn."; return null; }
+            if (invoice.Status is "Paid" or "Cancelled" || invoice.RemainingAmount <= 0)
+            { error = "Hóa đơn này không còn khoản cần thanh toán."; return null; }
+
+            var payment = new Payment
+            {
+                Id = _nextPaymentId++, PaymentCode = $"TT{DateTime.UtcNow:yyMMdd}{_nextPaymentId - 1:D4}",
+                InvoiceId = invoice.Id, Amount = invoice.RemainingAmount, Method = "QR", Status = "Failed",
+                PaidAt = DateTime.UtcNow, Note = string.IsNullOrWhiteSpace(note) ? "Khách báo thanh toán QR thất bại." : note.Trim()
+            };
+            _payments.Add(payment);
+            invoice.Payments.Add(ClonePayment(payment));
+            SavePersistentBookingInvoice(invoice);
             return ClonePayment(payment);
         }
     }
@@ -363,6 +450,7 @@ public class BillingStore
             var end = (to?.Date ?? DateTime.Today).AddDays(1).AddTicks(-1);
 
             var filtered = _invoices
+                .Where(i => i.Status != "Cancelled")
                 .Where(i => i.CreatedAt.ToLocalTime() >= start && i.CreatedAt.ToLocalTime() <= end)
                 .ToList();
 
@@ -533,6 +621,106 @@ public class BillingStore
 
     // ==================== CLONE HELPERS ====================
 
+    private void EnsureBookingInvoiceStateTable(HotelDbContext db)
+    {
+        db.Database.ExecuteSqlRaw("IF OBJECT_ID(N'dbo.BookingInvoiceState', N'U') IS NULL CREATE TABLE dbo.BookingInvoiceState (BookingId int NOT NULL PRIMARY KEY, InvoiceJson nvarchar(max) NOT NULL)");
+    }
+
+    private void SavePersistentBookingInvoice(Invoice invoice)
+    {
+        if (!invoice.BookingId.HasValue) return;
+        using var db = _dbFactory.CreateDbContext();
+        EnsureBookingInvoiceStateTable(db);
+        var snapshot = new BookingInvoiceSnapshot(invoice.InvoiceCode, invoice.StayCode, invoice.CustomerName,
+            invoice.CustomerPhone, invoice.RoomNumber, invoice.RoomType, invoice.Nights, invoice.RoomCharge,
+            invoice.ServiceCharge, invoice.Discount, invoice.Tax, invoice.TotalAmount, invoice.PaidAmount,
+            invoice.Status, invoice.CreatedAt, invoice.PaidAt, invoice.Note,
+            invoice.Payments.Select(payment => new BookingPaymentSnapshot(payment.PaymentCode, payment.Amount,
+                payment.Method, payment.Status, payment.PaidAt, payment.TransactionRef, payment.Note)).ToList());
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open) connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE dbo.BookingInvoiceState SET InvoiceJson = @json WHERE BookingId = @id";
+        var id = command.CreateParameter(); id.ParameterName = "@id"; id.Value = invoice.BookingId.Value; command.Parameters.Add(id);
+        var json = command.CreateParameter(); json.ParameterName = "@json"; json.Value = JsonSerializer.Serialize(snapshot); command.Parameters.Add(json);
+        if (command.ExecuteNonQuery() == 0)
+        {
+            command.CommandText = "INSERT INTO dbo.BookingInvoiceState (BookingId, InvoiceJson) VALUES (@id, @json)";
+            command.ExecuteNonQuery();
+        }
+    }
+
+    private void SyncPersistedBookingInvoices()
+    {
+        using var db = _dbFactory.CreateDbContext();
+        EnsureBookingInvoiceStateTable(db);
+        var snapshots = new Dictionary<int, BookingInvoiceSnapshot>();
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open) connection.Open();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT BookingId, InvoiceJson FROM dbo.BookingInvoiceState";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var snapshot = JsonSerializer.Deserialize<BookingInvoiceSnapshot>(reader.GetString(1));
+                if (snapshot != null) snapshots[reader.GetInt32(0)] = snapshot;
+            }
+        }
+
+        var bookings = db.Bookings.AsNoTracking().Include(x => x.Customer).Include(x => x.Details).ToList();
+        foreach (var booking in bookings)
+        {
+            if (!snapshots.TryGetValue(booking.Id, out var snapshot))
+            {
+                if (booking.Status != "Cancelled" && booking.Details.Count > 0)
+                    CreateBookingInvoice(booking, booking.Details[0].PricePerNight);
+                continue;
+            }
+
+            var memory = _invoices.FirstOrDefault(x => x.BookingId == booking.Id);
+            if (memory == null)
+            {
+                memory = new Invoice { Id = _nextInvoiceId++, BookingId = booking.Id, PersistentId = booking.Id };
+                _invoices.Add(memory);
+            }
+            memory.BookingId = booking.Id;
+            memory.PersistentId = booking.Id;
+            memory.InvoiceCode = snapshot.InvoiceCode;
+            memory.StayId = 0;
+            memory.StayCode = snapshot.StayCode;
+            memory.CustomerName = snapshot.CustomerName;
+            memory.CustomerPhone = snapshot.CustomerPhone;
+            memory.RoomNumber = snapshot.RoomNumber;
+            memory.RoomType = snapshot.RoomType;
+            memory.Nights = snapshot.Nights;
+            memory.RoomCharge = snapshot.RoomCharge;
+            memory.ServiceCharge = snapshot.ServiceCharge;
+            memory.Discount = snapshot.Discount;
+            memory.Tax = snapshot.Tax;
+            memory.TotalAmount = snapshot.TotalAmount;
+            memory.PaidAmount = snapshot.PaidAmount;
+            memory.Status = snapshot.Status;
+            memory.CreatedAt = snapshot.CreatedAt;
+            memory.PaidAt = snapshot.PaidAt;
+            memory.Note = snapshot.Note;
+            memory.Payments = snapshot.Payments.Select((payment, index) => new Payment
+            {
+                Id = index + 1, PaymentCode = payment.PaymentCode, InvoiceId = memory.Id,
+                Amount = payment.Amount, Method = payment.Method, Status = payment.Status,
+                PaidAt = payment.PaidAt, TransactionRef = payment.TransactionRef, Note = payment.Note
+            }).ToList();
+            memory.Detail = null;
+        }
+    }
+
+    private sealed record BookingInvoiceSnapshot(string InvoiceCode, string StayCode, string CustomerName,
+        string CustomerPhone, int RoomNumber, string RoomType, int Nights, decimal RoomCharge,
+        decimal ServiceCharge, decimal Discount, decimal Tax, decimal TotalAmount, decimal PaidAmount,
+        string Status, DateTime CreatedAt, DateTime? PaidAt, string? Note, List<BookingPaymentSnapshot> Payments);
+    private sealed record BookingPaymentSnapshot(string PaymentCode, decimal Amount, string Method,
+        string Status, DateTime PaidAt, string? TransactionRef, string? Note);
+
     private Invoice CloneInvoiceWithDetails(Invoice i)
     {
         Stay? stay = null;
@@ -547,17 +735,17 @@ public class BillingStore
                 stay = null;
             }
         }
-        var payments = _payments
-            .Where(p => p.InvoiceId == i.Id)
-            .OrderByDescending(p => p.PaidAt)
-            .Select(ClonePayment)
-            .ToList();
+        var payments = i.PersistentId.HasValue
+            ? i.Payments.OrderByDescending(p => p.PaidAt).Select(ClonePayment).ToList()
+            : _payments.Where(p => p.InvoiceId == i.Id).OrderByDescending(p => p.PaidAt).Select(ClonePayment).ToList();
 
         return new Invoice
         {
             Id = i.Id,
             InvoiceCode = i.InvoiceCode,
             StayId = i.StayId,
+            BookingId = i.BookingId,
+            PersistentId = i.PersistentId,
             StayCode = i.StayCode,
             CustomerName = i.CustomerName,
             CustomerPhone = i.CustomerPhone,
