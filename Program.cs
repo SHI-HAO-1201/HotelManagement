@@ -2,6 +2,9 @@ using HotelManagement.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -37,10 +40,34 @@ builder.Services.AddSingleton<RoomMaintenanceStore>();
 builder.Services.AddSingleton<BillingStore>();
 builder.Services.AddScoped<AuthService>();
 
-var sqlServerConnectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Missing SQL Server connection string (ConnectionStrings:DefaultConnection).");
+var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+var databaseProvider = builder.Configuration["Database:Provider"];
 builder.Services.AddDbContextFactory<HotelDbContext>(options =>
-    options.UseSqlServer(sqlServerConnectionString)
-           .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
+{
+    if (!string.IsNullOrWhiteSpace(databaseUrl) ||
+        string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(databaseProvider, "Postgres", StringComparison.OrdinalIgnoreCase))
+    {
+        var postgresConnection = !string.IsNullOrWhiteSpace(databaseUrl)
+            ? databaseUrl
+            : builder.Configuration.GetConnectionString("PostgreSQL");
+        if (string.IsNullOrWhiteSpace(postgresConnection))
+            throw new InvalidOperationException("PostgreSQL is selected. Set DATABASE_URL or ConnectionStrings:PostgreSQL.");
+        options.UseNpgsql(ResolvePostgresConnectionString(postgresConnection));
+    }
+    else
+    {
+        if (!string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Set Database:Provider to PostgreSQL or SqlServer.");
+
+        var sqlServerConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(sqlServerConnectionString))
+            throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection for SQL Server.");
+        options.UseSqlServer(sqlServerConnectionString);
+    }
+
+    options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+});
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -80,6 +107,7 @@ using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<HotelDbContext>();
         await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
         await DbSeeder.SeedAsync(db);
     }
     catch (Exception ex)
@@ -111,3 +139,31 @@ app.MapRazorPages();
 
 app.Run();
 
+static string ResolvePostgresConnectionString(string? databaseUrl)
+{
+    var raw = databaseUrl;
+
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        throw new InvalidOperationException("Missing PostgreSQL connection string (DATABASE_URL or ConnectionStrings:DefaultConnection).");
+    }
+
+    if (raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+        raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        var uri = new Uri(raw);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var csBuilder = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.Port > 0 ? uri.Port : 5432,
+            Database = uri.AbsolutePath.TrimStart('/'),
+            Username = Uri.UnescapeDataString(userInfo[0]),
+            Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : "",
+            SslMode = SslMode.Prefer
+        };
+        return csBuilder.ConnectionString;
+    }
+
+    return raw;
+}

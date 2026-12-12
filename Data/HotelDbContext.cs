@@ -15,6 +15,7 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<RoomPrice> RoomPrices => Set<RoomPrice>();
     public DbSet<RoomInventoryAsset> RoomInventoryAssets => Set<RoomInventoryAsset>();
+    public DbSet<RoomGalleryImage> RoomGalleryImages => Set<RoomGalleryImage>();
 
     // Module 3 & 4: Khách hàng, Đặt phòng, Lưu trú, Dịch vụ
     public DbSet<Customer> Customers => Set<Customer>();
@@ -76,12 +77,13 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
         {
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.Username).IsUnique();
+            var sqlServer = Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
             entity.HasIndex(x => x.EmployeeId)
                 .IsUnique()
-                .HasFilter("\"EmployeeId\" IS NOT NULL");
+                .HasFilter(sqlServer ? "[EmployeeId] IS NOT NULL" : "\"EmployeeId\" IS NOT NULL");
             entity.HasIndex(x => x.CustomerId)
                 .IsUnique()
-                .HasFilter("\"CustomerId\" IS NOT NULL");
+                .HasFilter(sqlServer ? "[CustomerId] IS NOT NULL" : "\"CustomerId\" IS NOT NULL");
 
             entity.HasOne(x => x.Role)
                 .WithMany(r => r.Accounts)
@@ -176,6 +178,14 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             entity.HasIndex(x => x.RoomId);
             entity.HasOne(x => x.Room).WithMany(x => x.InventoryItems)
                 .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RoomGalleryImage>(entity =>
+        {
+            entity.HasKey(image => image.Id);
+            entity.HasIndex(image => new { image.RoomId, image.SortOrder });
+            entity.HasOne(image => image.Room).WithMany(room => room.GalleryImages)
+                .HasForeignKey(image => image.RoomId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<InvoiceDetail>(entity =>

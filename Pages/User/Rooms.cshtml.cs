@@ -27,7 +27,7 @@ public class RoomsModel(BookingStore bookingStore, HotelDbContext db, RoomMainte
     public string? SortBy { get; set; }
 
     public List<RoomCategoryItem> Rooms { get; set; } = new();
-    public List<RoomCategorySummary> CategorySummaries { get; set; } = new();
+    public Dictionary<string, List<RoomGalleryImage>> GalleryByRoom { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public async Task OnGetAsync()
     {
@@ -58,6 +58,14 @@ var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut
             .ToListAsync();
         RoomPricing.ApplySeasonalRates(allRooms, seasonalRates, CheckIn);
         var storedRooms = await db.Rooms.AsNoTracking().Include(room => room.InventoryItems.Where(item => item.Status == RoomInventoryStatus.Installed)).ToDictionaryAsync(room => room.RoomNumber);
+        var galleryByRoom = (await db.RoomGalleryImages.AsNoTracking()
+                .Include(image => image.Room)
+                .OrderBy(image => image.SortOrder)
+                .ToListAsync())
+            .Where(image => image.Room is not null)
+            .GroupBy(image => image.Room!.RoomNumber, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.OrdinalIgnoreCase);
+        GalleryByRoom = galleryByRoom;
         foreach (var room in allRooms)
         {
             var roomNumber = int.Parse(room.RoomNumber);
@@ -94,22 +102,9 @@ var bookedRoomNumbers = bookingStore.GetUnavailableRoomNumbers(CheckIn, CheckOut
             "price_asc" => query.OrderBy(r => r.PricePerNight),
             "price_desc" => query.OrderByDescending(r => r.PricePerNight),
             "area_desc" => query.OrderByDescending(r => r.AreaSqm),
-            _ => query.OrderBy(r => r.DisplayOrder)
+            _ => query.OrderBy(r => r.Floor).ThenBy(r => int.Parse(r.RoomNumber))
         };
 
         Rooms = query.ToList();
-
-        CategorySummaries = Rooms
-            .GroupBy(r => r.Code, StringComparer.OrdinalIgnoreCase)
-            .Select(g =>
-            {
-                var rep = g.FirstOrDefault(r => r.IsAvailable) ?? g.First();
-                var floors = g.Select(r => r.Floor).Distinct().OrderBy(f => f).ToList();
-                var floorsText = floors.Count > 1 ? $"Tầng {floors.First()} – {floors.Last()}" : $"Tầng {floors.First()}";
-                return new RoomCategorySummary(rep, g.Count(r => r.IsAvailable), g.Count(), floorsText);
-            })
-            .ToList();
     }
-
-    public record RoomCategorySummary(RoomCategoryItem Representative, int AvailableCount, int TotalCount, string FloorsText);
 }

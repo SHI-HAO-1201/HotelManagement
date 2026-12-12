@@ -44,4 +44,5 @@ public class Room
     public RoomType? RoomType { get; set; }
     public ICollection<RoomPrice> Prices { get; set; } = new List<RoomPrice>();
     public ICollection<RoomInventoryAsset> InventoryItems { get; set; } = new List<RoomInventoryAsset>();
+    public ICollection<RoomGalleryImage> GalleryImages { get; set; } = new List<RoomGalleryImage>();
 }

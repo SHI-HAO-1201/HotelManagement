@@ -133,6 +133,7 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
     private void ResolveSelectedCategoryRoom()
     {
         if (RoomTypeChoices.Count == 0) return;
+        var requestedRoomNumber = RoomNumber;
 
         // If navigated with RoomNumber only, infer RoomCode from catalog
         if (string.IsNullOrWhiteSpace(RoomCode) && RoomNumber.HasValue)
@@ -151,8 +152,17 @@ public class BookRoomModel(BookingStore store, HotelDbContext db, RoomMaintenanc
         RoomCode = choice.Code;
         SelectedCategoryAvailableCount = choice.AvailableCount;
 
-        // Always assign an available room of the chosen category automatically
-        RoomNumber = choice.FirstAvailableRoomNumber ?? choice.RepresentativeRoomNumber;
+        // Keep a specific room selected from the room list. If no room was requested,
+        // choose an available room from the selected category.
+        var requestedRoom = requestedRoomNumber.HasValue
+            ? HotelRoomCatalog.GetIndividualHotelRooms().FirstOrDefault(room =>
+                int.TryParse(room.RoomNumber, out var number)
+                && number == requestedRoomNumber.Value
+                && room.Code.Equals(choice.Code, StringComparison.OrdinalIgnoreCase))
+            : null;
+        RoomNumber = requestedRoom is not null
+            ? requestedRoomNumber
+            : choice.FirstAvailableRoomNumber ?? choice.RepresentativeRoomNumber;
     }
 
     private async Task LoadSelectedRoomAsync()
