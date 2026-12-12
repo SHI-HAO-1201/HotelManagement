@@ -41,17 +41,28 @@ builder.Services.AddSingleton<BillingStore>();
 builder.Services.AddScoped<AuthService>();
 
 var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+var databaseProvider = builder.Configuration["Database:Provider"];
 builder.Services.AddDbContextFactory<HotelDbContext>(options =>
 {
-    if (!string.IsNullOrWhiteSpace(databaseUrl))
+    if (!string.IsNullOrWhiteSpace(databaseUrl) ||
+        string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(databaseProvider, "Postgres", StringComparison.OrdinalIgnoreCase))
     {
-        options.UseNpgsql(ResolvePostgresConnectionString(databaseUrl));
+        var postgresConnection = !string.IsNullOrWhiteSpace(databaseUrl)
+            ? databaseUrl
+            : builder.Configuration.GetConnectionString("PostgreSQL");
+        if (string.IsNullOrWhiteSpace(postgresConnection))
+            throw new InvalidOperationException("PostgreSQL is selected. Set DATABASE_URL or ConnectionStrings:PostgreSQL.");
+        options.UseNpgsql(ResolvePostgresConnectionString(postgresConnection));
     }
     else
     {
+        if (!string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Set Database:Provider to PostgreSQL or SqlServer.");
+
         var sqlServerConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(sqlServerConnectionString))
-            throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection for local SQL Server or DATABASE_URL for PostgreSQL.");
+            throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection for SQL Server.");
         options.UseSqlServer(sqlServerConnectionString);
     }
 
@@ -96,6 +107,7 @@ using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<HotelDbContext>();
         await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
         await DbSeeder.SeedAsync(db);
     }
     catch (Exception ex)
