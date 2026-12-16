@@ -43,6 +43,7 @@
     function closeRoomInventory() {
         if (!inventoryModalElement) return;
 
+        if (inventoryModalBody) inventoryModalBody.scrollTop = 0;
         if (inventoryModalElement.open) inventoryModalElement.close();
         inventoryModalElement.classList.remove("is-open");
         document.body.classList.remove("room-inventory-open");
@@ -57,12 +58,15 @@
 
         inventoryModalTitle.textContent = `Thông tin chính phòng ${trigger.dataset.roomNumber}`;
         inventoryModalBody.replaceChildren(template.content.cloneNode(true));
+        inventoryModalBody.scrollTop = 0;
 
         if (typeof inventoryModalElement.showModal === "function") {
             if (!inventoryModalElement.open) inventoryModalElement.showModal();
         } else {
             inventoryModalElement.classList.add("is-open");
         }
+        inventoryModalBody.scrollTop = 0;
+        inventoryModalElement.scrollTop = 0;
         document.body.classList.add("room-inventory-open");
     }
 
@@ -83,8 +87,11 @@
 
     fullDetailsButton?.addEventListener("click", function () {
         if (!fullDetailsModal) return;
+        const body = fullDetailsModal.querySelector(".room-inventory-body");
+        if (body) body.scrollTop = 0;
         if (typeof fullDetailsModal.showModal === "function") fullDetailsModal.showModal();
         else fullDetailsModal.classList.add("is-open");
+        if (body) body.scrollTop = 0;
         document.body.classList.add("room-inventory-open");
     });
     fullDetailsModal?.querySelector(".room-inventory-close")?.addEventListener("click", closeFullDetails);
