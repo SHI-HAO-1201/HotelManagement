@@ -237,70 +237,9 @@ main.page-enter {
 }
 
 .hero-luxury-animated {
-    background: #070b14;
-}
-
-.hero-bg-slideshow {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.hero-bg-slideshow::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(125deg, rgba(7, 11, 20, 0.84) 0%, rgba(17, 28, 51, 0.72) 55%, rgba(30, 41, 59, 0.65) 100%);
-    z-index: 1;
-}
-
-.hero-bg-slide {
-    position: absolute;
-    inset: 0;
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-    opacity: 0;
-    will-change: transform, opacity;
-    animation: heroKenBurnsSlide 21s ease-in-out infinite;
-}
-
-.hero-bg-slide-1 {
-    background-image: url('/images/hero-resort.jpg');
-    animation-delay: -1.5s;
-}
-
-.hero-bg-slide-2 {
-    background-image: url('/images/room-ocean.jpg');
-    animation-delay: -15.5s;
-}
-
-.hero-bg-slide-3 {
-    background-image: url('/images/room-city.jpg');
-    animation-delay: -8.5s;
-}
-
-@keyframes heroKenBurnsSlide {
-    0% {
-        opacity: 0;
-        transform: scale(1) translate3d(0, 0, 0);
-    }
-    6% {
-        opacity: 1;
-    }
-    33% {
-        opacity: 1;
-    }
-    40% {
-        opacity: 0;
-        transform: scale(1.1) translate3d(-1.5%, -1%, 0);
-    }
-    100% {
-        opacity: 0;
-        transform: scale(1) translate3d(0, 0, 0);
-    }
+    background:
+        linear-gradient(125deg, rgba(7, 11, 20, 0.78) 0%, rgba(17, 28, 51, 0.62) 55%, rgba(30, 41, 59, 0.54) 100%),
+        url('/images/hero-home-anim.gif') center/cover no-repeat;
 }
 
 .hero-content {
@@ -308,14 +247,10 @@ main.page-enter {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hero-bg-slide {
-        animation: none;
-        opacity: 0;
-        transform: none;
-    }
-
-    .hero-bg-slide-1 {
-        opacity: 1;
+    .hero-luxury-animated {
+        background:
+            linear-gradient(125deg, rgba(7, 11, 20, 0.84) 0%, rgba(17, 28, 51, 0.72) 55%, rgba(30, 41, 59, 0.65) 100%),
+            url('/images/hero-resort.jpg') center/cover no-repeat;
     }
 }
 
