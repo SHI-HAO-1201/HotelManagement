@@ -28,7 +28,9 @@ public class BillingModel(BillingStore billingStore, BookingStore bookingStore) 
         if (string.IsNullOrWhiteSpace(phone) || invoice == null || invoice.CustomerPhone != phone || invoice.Status is "Cancelled" or "Paid")
         {
             FlashMessage = "Không thể xác nhận thanh toán hóa đơn này. Hãy kiểm tra tài khoản và trạng thái hóa đơn.";
-            return RedirectToPage(new { Query = phone });
+            return invoice != null && invoice.CustomerPhone == phone
+                ? RedirectToPage(new { Query = invoice.InvoiceCode })
+                : RedirectToPage();
         }
         var payment = string.Equals(outcome, "success", StringComparison.OrdinalIgnoreCase)
             ? billingStore.RecordPayment(invoiceId, invoice.RemainingAmount, "QR", null, "Khách báo đã chuyển khoản QR thành công.", out var error)
@@ -36,7 +38,7 @@ public class BillingModel(BillingStore billingStore, BookingStore bookingStore) 
         FlashMessage = payment == null ? error : payment.Status == "Completed"
             ? $"Đã ghi nhận thanh toán QR thành công cho hóa đơn {invoice.InvoiceCode}."
             : $"Đã ghi nhận lần thanh toán QR thất bại cho hóa đơn {invoice.InvoiceCode}; số tiền chưa được cộng vào hóa đơn.";
-        return RedirectToPage(new { Query = phone });
+        return RedirectToPage(new { Query = invoice.InvoiceCode });
     }
 
     public IActionResult OnPostCancelBooking(int bookingId)
@@ -54,22 +56,22 @@ public class BillingModel(BillingStore billingStore, BookingStore bookingStore) 
         if (invoice == null)
         {
             FlashMessage = "Không tìm thấy đặt phòng thuộc số điện thoại của tài khoản này.";
-            return RedirectToPage(new { Query = phone });
+            return RedirectToPage();
         }
         if (invoice.Status != "PendingPayment")
         {
             FlashMessage = invoice.Status == "Cancelled"
                 ? "Đặt phòng này đã được hủy trước đó."
                 : "Chỉ có thể hủy đặt phòng khi hóa đơn đang chờ thanh toán.";
-            return RedirectToPage(new { Query = phone });
+            return RedirectToPage(new { Query = invoice.InvoiceCode });
         }
         if (!bookingStore.CancelBooking(bookingId, phone) || !billingStore.CancelBookingInvoice(bookingId, phone))
         {
             FlashMessage = "Chưa thể hủy đặt phòng. Trạng thái có thể vừa được cập nhật; hãy tải lại hóa đơn.";
-            return RedirectToPage(new { Query = phone });
+            return RedirectToPage(new { Query = invoice.InvoiceCode });
         }
         FlashMessage = "Đã hủy đặt phòng và cập nhật hóa đơn.";
-        return RedirectToPage(new { Query = phone });
+        return RedirectToPage(new { Query = invoice.InvoiceCode });
     }
 
     public IActionResult OnGet()
