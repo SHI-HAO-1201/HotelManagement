@@ -85,21 +85,18 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
                 warning = $"Phòng {roomList} có lượt lưu trú liền trước, nên có thể cần chờ dọn phòng. Đặt phòng vẫn được ghi nhận; {string.Join("; ", durations)}.";
             }
 
-            var customer = db.Customers.FirstOrDefault(c => c.Phone == phone.Trim() ||
-                (!string.IsNullOrWhiteSpace(email) && c.Email == email.Trim()));
+            var cleanName = name.Trim();
+            var cleanPhone = phone.Trim();
+            var cleanEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+
+            var customer = db.Customers.FirstOrDefault(c => c.Phone == cleanPhone);
             if (customer == null)
             {
                 customer = new Customer
                 {
-                    FullName = name.Trim(), Phone = phone.Trim(), Email = email?.Trim(), CreatedAt = DateTime.UtcNow
+                    FullName = cleanName, Phone = cleanPhone, Email = cleanEmail, CreatedAt = DateTime.UtcNow
                 };
                 db.Customers.Add(customer);
-            }
-            else
-            {
-                customer.FullName = name.Trim();
-                customer.Phone = phone.Trim();
-                customer.Email = email?.Trim();
             }
 
             var booking = new Booking
@@ -161,14 +158,52 @@ public class BookingStore(IDbContextFactory<HotelDbContext> dbFactory)
             .ToHashSet();
     }
 
-    public bool SetStatus(int id, string status)
+    public bool SetStatus(int id, string status) => SetStatus(id, status, out _);
+
+    public bool SetStatus(int id, string status, out string? error)
     {
-        using var db = dbFactory.CreateDbContext();
-        var booking = db.Bookings.FirstOrDefault(b => b.Id == id);
-        if (booking == null) return false;
-        booking.Status = status;
-        db.SaveChanges();
-        return true;
+        lock (_sync)
+        {
+            error = null;
+            using var db = dbFactory.CreateDbContext();
+            using var transaction = db.Database.BeginTransaction(IsolationLevel.Serializable);
+            var booking = db.Bookings.Include(b => b.Details).FirstOrDefault(b => b.Id == id);
+            if (booking == null)
+            {
+                error = "Không tìm thấy đặt phòng.";
+                return false;
+            }
+
+            if (booking.Status == "Cancelled" && status is "Confirmed" or "Pending")
+            {
+                var rooms = booking.Details.Select(d => d.RoomNumber).Distinct().ToList();
+                var hasBookingConflict = db.BookingDetails.Any(detail =>
+                    rooms.Contains(detail.RoomNumber) &&
+                    detail.BookingId != booking.Id &&
+                    db.Bookings.Any(other =>
+                        other.Id == detail.BookingId &&
+                        other.Status != "Cancelled" &&
+                        other.CheckIn < booking.CheckOut.Date &&
+                        booking.CheckIn.Date < other.CheckOut));
+
+                var hasStayConflict = db.Stays.Any(stay =>
+                    stay.Status == "CheckedIn" &&
+                    rooms.Contains(stay.RoomNumber) &&
+                    stay.ActualCheckIn < booking.CheckOut.Date &&
+                    booking.CheckIn.Date < stay.ExpectedCheckOut);
+
+                if (hasBookingConflict || hasStayConflict)
+                {
+                    error = "Không thể xác nhận lại đơn đã hủy vì phòng đã có đơn đặt hoặc khách đang lưu trú trùng lịch.";
+                    return false;
+                }
+            }
+
+            booking.Status = status;
+            db.SaveChanges();
+            transaction.Commit();
+            return true;
+        }
     }
 
     public bool CancelBooking(int id, string phone)

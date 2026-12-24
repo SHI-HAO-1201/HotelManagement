@@ -12,7 +12,10 @@ public class BookingsModel(BookingStore store) : PageModel
     public IActionResult OnPostStatus(int id, string status)
     {
         if (status is not ("Pending" or "Confirmed" or "Cancelled")) return BadRequest();
-        TempData["Message"] = store.SetStatus(id, status) ? "Đã cập nhật trạng thái đặt phòng." : "Không tìm thấy đặt phòng.";
+        if (store.SetStatus(id, status, out var error))
+            TempData["Message"] = "Đã cập nhật trạng thái đặt phòng.";
+        else
+            TempData["Error"] = error ?? "Không tìm thấy đặt phòng.";
         return RedirectToPage();
     }
     private void Load() => Bookings = store.Bookings.OrderByDescending(b => b.CreatedAt).ToList();

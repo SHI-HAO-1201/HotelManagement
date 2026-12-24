@@ -69,7 +69,7 @@ public class BookRoomModel(BookingStore store, BillingStore billingStore, HotelD
         }
 
         var invoice = billingStore.CreateBookingInvoice(booking, SelectedRoom.PricePerNight);
-        TempData["FlashMessage"] = $"Đặt phòng thành công. Hóa đơn {invoice.InvoiceCode} đã được tạo; bạn có thể xác nhận thanh toán QR hoặc hủy đặt phòng tại đây.";
+        TempData["FlashMessage"] = $"Đặt phòng thành công. Hóa đơn {invoice.InvoiceCode} đã được tạo; bạn có thể xem chi tiết hóa đơn hoặc hủy đặt phòng tại đây.";
         return RedirectToPage("/User/Billing", new { Query = invoice.InvoiceCode });
 
 

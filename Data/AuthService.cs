@@ -97,34 +97,26 @@ public class AuthService(HotelDbContext db)
             await db.SaveChangesAsync();
         }
 
-        var existingCustomer = await db.Customers.FirstOrDefaultAsync(c =>
+        var existingCustomer = await db.Customers.AnyAsync(c =>
             c.Phone == cleanPhone ||
             (cleanEmail != null && c.Email != null && c.Email.ToLower() == cleanEmail.ToLower()));
 
-        if (existingCustomer != null)
-        {
-            var customerHasAccount = await db.Accounts.AnyAsync(a => a.CustomerId == existingCustomer.Id);
-            if (customerHasAccount)
-                return (null, null, "Số điện thoại hoặc email này đã được đăng ký tài khoản.");
+        var existingEmailAccount = cleanEmail != null && await db.Accounts.AnyAsync(a =>
+            a.Email != null && a.Email.ToLower() == cleanEmail.ToLower());
 
-            existingCustomer.FullName = cleanName;
-            existingCustomer.Phone = cleanPhone;
-            existingCustomer.Email = cleanEmail ?? existingCustomer.Email;
-            existingCustomer.IdentityNumber = cleanIdentity ?? existingCustomer.IdentityNumber;
-        }
-        else
+        if (existingCustomer || existingEmailAccount)
+            return (null, null, "Số điện thoại hoặc email này đã được sử dụng trong hệ thống. Vui lòng dùng thông tin khác hoặc liên hệ lễ tân.");
+
+        var newCustomer = new Customer
         {
-            existingCustomer = new Customer
-            {
-                FullName = cleanName,
-                Phone = cleanPhone,
-                Email = cleanEmail,
-                IdentityNumber = cleanIdentity,
-                CreatedAt = DateTime.UtcNow
-            };
-            db.Customers.Add(existingCustomer);
-            await db.SaveChangesAsync();
-        }
+            FullName = cleanName,
+            Phone = cleanPhone,
+            Email = cleanEmail,
+            IdentityNumber = cleanIdentity,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Customers.Add(newCustomer);
+        await db.SaveChangesAsync();
 
         var account = new Account
         {
@@ -133,8 +125,8 @@ public class AuthService(HotelDbContext db)
             Email = cleanEmail,
             RoleId = customerRole.Id,
             Role = customerRole,
-            CustomerId = existingCustomer.Id,
-            Customer = existingCustomer,
+            CustomerId = newCustomer.Id,
+            Customer = newCustomer,
             IsActive = true,
             LastLoginAt = DateTime.UtcNow,
             CreatedAt = DateTime.UtcNow

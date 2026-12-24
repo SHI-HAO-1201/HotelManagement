@@ -10,7 +10,7 @@
         <span class="badge bg-warning text-dark fw-bold mb-2">KHAI BÁO LƯU TRÚ TRỰC TUYẾN</span>
         <h1 class="h3 fw-bold mb-1">Cung cấp thông tin khách lưu trú</h1>
         <p class="text-white-50 small mb-0">
-            Tra cứu kỳ lưu trú bằng mã lưu trú, mã đặt phòng hoặc số điện thoại để khai báo đầy đủ thông tin khách đi cùng (CCCD/Hộ chiếu) theo quy định lưu trú.
+            Tra cứu kỳ lưu trú bằng mã lưu trú hoặc mã đặt phòng kèm số điện thoại để khai báo đầy đủ thông tin khách đi cùng (CCCD/Hộ chiếu) theo quy định lưu trú.
         </p>
     </div>
 
@@ -18,12 +18,16 @@
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-4">
             <form method="get" class="row g-2 align-items-center">
-                <div class="col-md-9">
+                <div class="col-md-5">
                     <div class="input-group input-group-lg">
                         <span class="input-group-text bg-white"><i class="bi bi-search text-warning"></i></span>
                         <input type="text" name="Lookup" value="@Model.Lookup" class="form-control"
-                               placeholder="Nhập mã lưu trú (ST...), mã đặt phòng (AG...), số điện thoại hoặc số phòng..." required />
+                               placeholder="Mã lưu trú (ST...) hoặc mã đặt phòng (AG...)" required />
                     </div>
+                </div>
+                <div class="col-md-4">
+                    <input type="tel" name="Phone" value="@Model.Phone" class="form-control form-control-lg"
+                           placeholder="Số điện thoại đặt phòng" autocomplete="tel" required />
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-warning btn-lg w-100 fw-semibold text-dark">
@@ -31,15 +35,6 @@
                     </button>
                 </div>
             </form>
-            @if (!string.IsNullOrWhiteSpace(Model.DemoHintPhone))
-            {
-                <div class="small text-muted mt-2">
-                    Gợi ý tra cứu nhanh:
-                    <a asp-page="/User/Guests" asp-route-lookup="@Model.DemoHintPhone" class="text-decoration-none fw-semibold text-dark">
-                        <i class="bi bi-telephone text-warning me-1"></i>@Model.DemoHintPhone
-                    </a>
-                </div>
-            }
         </div>
     </div>
 
@@ -64,7 +59,7 @@
             <span class="small fw-semibold text-muted">Chọn phòng lưu trú:</span>
             @foreach (var s in Model.MatchedStays)
             {
-                <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-stayId="@s.Id"
+                    <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-phone="@Model.Phone" asp-route-stayId="@s.Id"
                    class="btn btn-sm rounded-pill @(Model.SelectedStay?.Id == s.Id ? "btn-dark text-warning" : "btn-outline-dark")">
                     Phòng @s.RoomNumber (@s.StayCode)
                 </a>
@@ -91,7 +86,7 @@
                         Dự kiến trả: @stay.ExpectedCheckOut.ToString("dd/MM/yyyy")
                     </div>
                 </div>
-                <a asp-page="/User/MyStay" asp-route-lookup="@(Model.Lookup ?? stay.StayCode)" class="btn btn-outline-dark rounded-pill px-3">
+                <a asp-page="/User/MyStay" asp-route-lookup="@(Model.Lookup ?? stay.StayCode)" asp-route-phone="@Model.Phone" class="btn btn-outline-dark rounded-pill px-3">
                     <i class="bi bi-luggage me-1"></i>Xem chi tiết kỳ lưu trú
                 </a>
             </div>
@@ -140,7 +135,7 @@
                                     @if (stay.Status == "CheckedIn")
                                     {
                                         <div class="d-flex gap-1">
-                                            <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-stayId="@stay.Id" asp-route-editGuestId="@g.Id"
+                                            <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-phone="@Model.Phone" asp-route-stayId="@stay.Id" asp-route-editGuestId="@g.Id"
                                                class="btn btn-sm btn-outline-dark" title="Cập nhật thông tin">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
@@ -148,6 +143,7 @@
                                             {
                                                 <form method="post" asp-page-handler="DeleteGuest" class="d-inline">
                                                     <input type="hidden" name="Lookup" value="@Model.Lookup" />
+                                                    <input type="hidden" name="Phone" value="@Model.Phone" />
                                                     <input type="hidden" name="stayId" value="@stay.Id" />
                                                     <input type="hidden" name="guestId" value="@g.Id" />
                                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa" onclick="return confirm('Xóa thông tin khách @g.FullName?');">
@@ -174,7 +170,7 @@
                             </h3>
                             @if (Model.Input.Id > 0)
                             {
-                                <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-stayId="@stay.Id" class="btn btn-sm btn-outline-secondary">Hủy sửa</a>
+                                <a asp-page="/User/Guests" asp-route-lookup="@Model.Lookup" asp-route-phone="@Model.Phone" asp-route-stayId="@stay.Id" class="btn btn-sm btn-outline-secondary">Hủy sửa</a>
                             }
                         </div>
 
@@ -188,6 +184,7 @@
                         {
                             <form method="post" asp-page-handler="SaveGuest">
                                 <input type="hidden" name="Lookup" value="@Model.Lookup" />
+                                <input type="hidden" name="Phone" value="@Model.Phone" />
                                 <input type="hidden" name="stayId" value="@stay.Id" />
                                 <input type="hidden" asp-for="Input.Id" />
 

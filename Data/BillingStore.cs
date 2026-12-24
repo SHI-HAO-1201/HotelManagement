@@ -63,6 +63,27 @@ public sealed class BillingStore
         return true;
     }
 
+    public bool CancelBookingAndInvoice(int bookingId, string phone)
+    {
+        using var db = _dbFactory.CreateDbContext();
+        using var transaction = db.Database.BeginTransaction();
+        var booking = db.Bookings.Include(b => b.Customer).FirstOrDefault(b => b.Id == bookingId);
+        var invoice = db.Invoices.FirstOrDefault(item => item.BookingId == bookingId);
+        if (booking is null || invoice is null ||
+            !PhoneMatches(booking.Customer.Phone, phone) ||
+            !PhoneMatches(invoice.CustomerPhone, phone) ||
+            invoice.Status != "PendingPayment")
+            return false;
+
+        if (booking.Status != "Cancelled")
+            booking.Status = "Cancelled";
+        invoice.Status = "Cancelled";
+        invoice.Note = "Khách đã hủy đặt phòng.";
+        db.SaveChanges();
+        transaction.Commit();
+        return true;
+    }
+
     public Invoice? GetBookingInvoice(int bookingId, string phone)
     {
         using var db = _dbFactory.CreateDbContext();

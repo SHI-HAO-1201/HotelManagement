@@ -36,7 +36,8 @@ public class BookingsController(BookingStore store) : ControllerBase
     public IActionResult SetStatus(int id, [FromBody] BookingStatusRequest request)
     {
         if (request.Status is not ("Pending" or "Confirmed" or "Cancelled")) return BadRequest(new { message = "Trạng thái không hợp lệ." });
-        return store.SetStatus(id, request.Status) ? NoContent() : NotFound();
+        if (store.SetStatus(id, request.Status, out var error)) return NoContent();
+        return error != null && error.Contains("trùng lịch") ? Conflict(new { message = error }) : NotFound(new { message = error });
     }
 }
 

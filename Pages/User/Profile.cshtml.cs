@@ -69,6 +69,32 @@ public class ProfileModel(HotelDbContext db, AuthService authService, StayServic
             return RedirectToPage(new { tab = "profile" });
         }
 
+        if (!string.IsNullOrWhiteSpace(cleanPhone))
+        {
+            var phoneTaken = await db.Customers.AnyAsync(c =>
+                c.Phone == cleanPhone && (!account.CustomerId.HasValue || c.Id != account.CustomerId.Value));
+            if (phoneTaken)
+            {
+                TempData["Error"] = "Số điện thoại này đã thuộc về khách hàng khác. Vui lòng kiểm tra lại.";
+                return RedirectToPage(new { tab = "profile" });
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(cleanEmail))
+        {
+            var normalizedEmail = cleanEmail.ToLowerInvariant();
+            var emailTakenByAccount = await db.Accounts.AnyAsync(a =>
+                a.Id != account.Id && a.Email != null && a.Email.ToLower() == normalizedEmail);
+            var emailTakenByCustomer = await db.Customers.AnyAsync(c =>
+                (!account.CustomerId.HasValue || c.Id != account.CustomerId.Value) &&
+                c.Email != null && c.Email.ToLower() == normalizedEmail);
+            if (emailTakenByAccount || emailTakenByCustomer)
+            {
+                TempData["Error"] = "Email này đã được sử dụng bởi tài khoản khác.";
+                return RedirectToPage(new { tab = "profile" });
+            }
+        }
+
         account.DisplayName = cleanName;
         account.Email = cleanEmail;
 
@@ -243,20 +269,17 @@ public class ProfileModel(HotelDbContext db, AuthService authService, StayServic
 
         CurrentAccount = account;
 
-        var phone = (account.Customer?.Phone ?? account.Employee?.Phone ?? "").Trim();
-        var email = (account.Email ?? account.Customer?.Email ?? "").Trim().ToLowerInvariant();
         var customerId = account.CustomerId;
 
-        var allCandidateBookings = await db.Bookings
-            .AsNoTracking()
-            .Include(b => b.Customer)
-            .Include(b => b.Details)
-            .Where(b =>
-                (customerId.HasValue && b.CustomerId == customerId.Value) ||
-                (!string.IsNullOrEmpty(phone) && b.Customer.Phone == phone) ||
-                (!string.IsNullOrEmpty(email) && b.Customer.Email != null && b.Customer.Email.ToLower() == email))
-            .OrderByDescending(b => b.CreatedAt)
-            .ToListAsync();
+        var allCandidateBookings = customerId.HasValue
+            ? await db.Bookings
+                .AsNoTracking()
+                .Include(b => b.Customer)
+                .Include(b => b.Details)
+                .Where(b => b.CustomerId == customerId.Value)
+                .OrderByDescending(b => b.CreatedAt)
+                .ToListAsync()
+            : new List<Booking>();
 
         var bookingIds = allCandidateBookings.Select(b => b.Id).ToList();
         var bookingCodes = allCandidateBookings.Select(b => b.BookingCode).ToList();
@@ -323,18 +346,7 @@ public class ProfileModel(HotelDbContext db, AuthService authService, StayServic
 
     private static bool IsBookingOwnedByAccount(Booking booking, Account account)
     {
-        if (account.CustomerId.HasValue && booking.CustomerId == account.CustomerId.Value)
-            return true;
-
-        var phone = (account.Customer?.Phone ?? account.Employee?.Phone ?? "").Trim();
-        if (!string.IsNullOrEmpty(phone) && string.Equals(booking.Customer?.Phone?.Trim(), phone, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        var email = (account.Email ?? account.Customer?.Email ?? "").Trim();
-        if (!string.IsNullOrEmpty(email) && string.Equals(booking.Customer?.Email?.Trim(), email, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return false;
+        return account.CustomerId.HasValue && booking.CustomerId == account.CustomerId.Value;
     }
 
     private static string NormalizeTab(string? tab)
