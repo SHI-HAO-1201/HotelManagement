@@ -43,6 +43,15 @@ public class RoomsModel(HotelDbContext db, StayServiceStore stayServiceStore, Bo
         ReservedRoomNumbers = bookingStore.GetBookedRoomNumbers(DateTime.Today, DateTime.Today.AddDays(1));
         MaintenanceRoomNumbers = maintenanceStore.GetRoomNumbers();
         MaintenanceRoomNumbers.UnionWith(bookingStore.GetRoomNumbersUnderMaintenance());
+        var persistedRoomNumbers = await db.RoomMaintenances.AsNoTracking()
+            .Where(item => item.MaintenanceType == "Room" && item.Status == "Open")
+            .Select(item => item.Room!.RoomNumber)
+            .ToListAsync();
+        foreach (var roomNumber in persistedRoomNumbers)
+        {
+            if (int.TryParse(roomNumber, out var parsedRoomNumber))
+                MaintenanceRoomNumbers.Add(parsedRoomNumber);
+        }
         TotalRooms = allRooms.Count;
         MaintenanceCount = allRooms.Count(IsUnderMaintenance);
         OccupiedCount = allRooms.Count(room => !IsUnderMaintenance(room) && IsOccupied(room));
@@ -79,10 +88,43 @@ public class RoomsModel(HotelDbContext db, StayServiceStore stayServiceStore, Bo
         : IsCleaning(room) ? "bg-info-subtle text-info-emphasis"
         : IsReserved(room) ? "bg-warning-subtle text-warning-emphasis" : "bg-success-subtle text-success";
 
-    public IActionResult OnPostSetMaintenance(int roomNumber, bool underMaintenance)
+    public async Task<IActionResult> OnPostSetMaintenanceAsync(int roomNumber, bool underMaintenance)
     {
+        if (!CanManageMaintenance) return Forbid();
+
         var validRoom = HotelRoomCatalog.GetIndividualHotelRooms().Any(room => room.RoomNumber == roomNumber.ToString());
-        if (validRoom) maintenanceStore.SetMaintenance(roomNumber, underMaintenance);
+        if (!validRoom) return NotFound();
+
+        var room = await db.Rooms.SingleOrDefaultAsync(item => item.RoomNumber == roomNumber.ToString());
+        if (room is null) return NotFound();
+
+        var openRecords = await db.RoomMaintenances
+            .Where(item => item.RoomId == room.Id && item.MaintenanceType == "Room" && item.Status == "Open")
+            .OrderByDescending(item => item.StartedAt)
+            .ToListAsync();
+
+        if (underMaintenance && openRecords.Count == 0)
+        {
+            db.RoomMaintenances.Add(new HotelManagement.Models.RoomMaintenance
+            {
+                RoomId = room.Id,
+                MaintenanceType = "Room",
+                StartedAt = DateTime.UtcNow,
+                Description = "Room marked for maintenance from the room dashboard.",
+                Status = "Open"
+            });
+        }
+        else if (!underMaintenance)
+        {
+            foreach (var record in openRecords)
+            {
+                record.EndedAt = DateTime.UtcNow;
+                record.Status = "Completed";
+            }
+        }
+
+        await db.SaveChangesAsync();
+        maintenanceStore.SetMaintenance(roomNumber, underMaintenance);
         return RedirectToPage(new { Floor, Category });
     }
 }

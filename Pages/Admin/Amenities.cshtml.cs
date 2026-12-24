@@ -10,11 +10,68 @@ public class AmenitiesModel(HotelDbContext db) : PageModel
 {
     public List<RoomTypeInventorySection> RoomTypes { get; private set; } = new();
     public List<string> InventoryCategories { get; private set; } = new();
+    public List<Amenity> CatalogAmenities { get; private set; } = new();
+    public List<RoomType> CatalogRoomTypes { get; private set; } = new();
 
     [TempData]
     public string? StatusMessage { get; set; }
 
     public async Task OnGetAsync() => await LoadAsync();
+
+    public async Task<IActionResult> OnPostAddCatalogAmenityAsync(string name, string? description)
+    {
+        name = name?.Trim() ?? string.Empty;
+        description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (name.Length is 0 or > 100 || (description is not null && description.Length > 255)) return BadRequest();
+
+        if (await db.Amenities.AnyAsync(item => item.Name == name))
+        {
+            StatusMessage = "Tên tiện nghi đã tồn tại.";
+            return RedirectToPage();
+        }
+
+        db.Amenities.Add(new Amenity { Name = name, Description = description });
+        await db.SaveChangesAsync();
+        StatusMessage = "Đã thêm tiện nghi vào danh mục.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostAssignCatalogAmenityAsync(int roomTypeId, int amenityId, int quantity)
+    {
+        if (roomTypeId <= 0 || amenityId <= 0 || quantity < 1) return BadRequest();
+        if (!await db.RoomTypes.AnyAsync(item => item.Id == roomTypeId && item.IsActive)
+            || !await db.Amenities.AnyAsync(item => item.Id == amenityId)) return NotFound();
+
+        var assignment = await db.RoomTypeAmenities.FindAsync(roomTypeId, amenityId);
+        if (assignment is null)
+        {
+            db.RoomTypeAmenities.Add(new RoomTypeAmenity
+            {
+                RoomTypeId = roomTypeId,
+                AmenityId = amenityId,
+                Quantity = quantity
+            });
+        }
+        else
+        {
+            assignment.Quantity = quantity;
+        }
+
+        await db.SaveChangesAsync();
+        StatusMessage = "Đã lưu tiện nghi cho hạng phòng.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRemoveCatalogAmenityAsync(int roomTypeId, int amenityId)
+    {
+        var assignment = await db.RoomTypeAmenities.FindAsync(roomTypeId, amenityId);
+        if (assignment is null) return NotFound();
+
+        db.RoomTypeAmenities.Remove(assignment);
+        await db.SaveChangesAsync();
+        StatusMessage = "Đã gỡ tiện nghi khỏi hạng phòng.";
+        return RedirectToPage();
+    }
 
     public async Task<IActionResult> OnPostAddAsync(string roomTypeCode, string category, string name, int quantity, string unit, bool isEssential)
     {
@@ -92,6 +149,14 @@ public class AmenitiesModel(HotelDbContext db) : PageModel
 
     private async Task LoadAsync()
     {
+        CatalogRoomTypes = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive)
+            .OrderBy(type => type.DisplayOrder).ThenBy(type => type.Name).ToListAsync();
+        CatalogAmenities = await db.Amenities.AsNoTracking()
+            .Include(amenity => amenity.RoomTypeAmenities)
+            .ThenInclude(assignment => assignment.RoomType)
+            .OrderBy(amenity => amenity.Name)
+            .ToListAsync();
+
         var types = await db.RoomTypes.AsNoTracking().Where(type => type.IsActive).OrderBy(type => type.Name)
             .Select(type => new { type.Code, type.Name }).ToListAsync();
         var roomCounts = await db.Rooms.AsNoTracking().GroupBy(room => room.RoomType!.Code)

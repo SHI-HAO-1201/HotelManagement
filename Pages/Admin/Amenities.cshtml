@@ -16,6 +16,92 @@
         <div class="alert alert-success rounded-3">@Model.StatusMessage</div>
     }
 
+    <section class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <span class="badge bg-warning text-dark mb-2">TIỆN NGHI</span>
+                <h3 class="h5 fw-bold mb-1">Danh mục tiện nghi theo hạng phòng</h3>
+                <p class="text-muted mb-0">Lưu tiện nghi trong danh mục và gán số lượng cho từng hạng phòng.</p>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <form method="post" asp-page-handler="AddCatalogAmenity" class="col-12 col-lg-5">
+                    <label class="form-label fw-semibold">Thêm tiện nghi</label>
+                    <div class="input-group">
+                        <input class="form-control" name="name" maxlength="100" placeholder="Tên tiện nghi" required />
+                        <input class="form-control" name="description" maxlength="255" placeholder="Mô tả (không bắt buộc)" />
+                        <button class="btn btn-dark" type="submit">Thêm</button>
+                    </div>
+                </form>
+                <form method="post" asp-page-handler="AssignCatalogAmenity" class="col-12 col-lg-7">
+                    <label class="form-label fw-semibold">Gán tiện nghi cho hạng phòng</label>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <select class="form-select" name="roomTypeId" required>
+                                <option value="">Chọn hạng phòng</option>
+                                @foreach (var type in Model.CatalogRoomTypes)
+                                {
+                                    <option value="@type.Id">@type.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select" name="amenityId" required>
+                                <option value="">Chọn tiện nghi</option>
+                                @foreach (var amenity in Model.CatalogAmenities)
+                                {
+                                    <option value="@amenity.Id">@amenity.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2"><input class="form-control" type="number" min="1" name="quantity" value="1" required /></div>
+                        <div class="col-md-2 d-grid"><button class="btn btn-outline-dark" type="submit">Lưu</button></div>
+                    </div>
+                </form>
+            </div>
+
+            @if (Model.CatalogAmenities.Count == 0)
+            {
+                <p class="text-muted mb-0">Danh mục chưa có tiện nghi. Thêm tiện nghi để bắt đầu gán cho hạng phòng.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Tiện nghi</th><th>Mô tả</th><th>Hạng phòng và số lượng</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach (var amenity in Model.CatalogAmenities)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@amenity.Name</td>
+                                <td>@(string.IsNullOrWhiteSpace(amenity.Description) ? "—" : amenity.Description)</td>
+                                <td>
+                                    @if (amenity.RoomTypeAmenities.Count == 0)
+                                    {
+                                        <span class="text-muted">Chưa gán</span>
+                                    }
+                                    @foreach (var assignment in amenity.RoomTypeAmenities)
+                                    {
+                                        <div class="d-inline-flex align-items-center gap-1 me-2 mb-1">
+                                            <span class="badge bg-light text-dark border">@assignment.RoomType?.Name × @assignment.Quantity</span>
+                                            <form method="post" asp-page-handler="RemoveCatalogAmenity" class="d-inline">
+                                                <input type="hidden" name="roomTypeId" value="@assignment.RoomTypeId" />
+                                                <input type="hidden" name="amenityId" value="@assignment.AmenityId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0" aria-label="Gỡ tiện nghi khỏi hạng phòng">×</button>
+                                            </form>
+                                        </div>
+                                    }
+                                </td>
+                                <td></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+
     <div class="row g-4">
     @foreach (var type in Model.RoomTypes)
     {
