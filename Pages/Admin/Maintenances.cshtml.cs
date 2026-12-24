@@ -73,6 +73,27 @@ public class MaintenancesModel(HotelDbContext db) : PageModel
         if (asset is null) return NotFound();
 
         asset.NeedsMaintenance = !asset.NeedsMaintenance;
+        var openMaintenance = await db.RoomMaintenances
+            .Where(item => item.RoomId == room.Id && item.MaintenanceType == "Asset"
+                && item.Description == asset.Name && item.Status == "Open")
+            .OrderByDescending(item => item.StartedAt)
+            .FirstOrDefaultAsync();
+        if (asset.NeedsMaintenance && openMaintenance is null)
+        {
+            db.RoomMaintenances.Add(new RoomMaintenance
+            {
+                RoomId = room.Id,
+                MaintenanceType = "Asset",
+                StartedAt = DateTime.UtcNow,
+                Description = asset.Name,
+                Status = "Open"
+            });
+        }
+        else if (!asset.NeedsMaintenance && openMaintenance is not null)
+        {
+            openMaintenance.EndedAt = DateTime.UtcNow;
+            openMaintenance.Status = "Completed";
+        }
         await db.SaveChangesAsync();
         return RedirectToPage(new { RoomNumber = roomNumber });
     }

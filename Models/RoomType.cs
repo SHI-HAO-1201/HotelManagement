@@ -48,4 +48,5 @@ public class RoomType
     public int TotalRooms { get; set; }
     public bool IsActive { get; set; } = true;
     public ICollection<Room> Rooms { get; set; } = new List<Room>();
+    public ICollection<RoomTypeAmenity> RoomTypeAmenities { get; set; } = new List<RoomTypeAmenity>();
 }

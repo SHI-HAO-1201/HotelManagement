@@ -12,7 +12,10 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<RoomType> RoomTypes => Set<RoomType>();
+    public DbSet<Amenity> Amenities => Set<Amenity>();
+    public DbSet<RoomTypeAmenity> RoomTypeAmenities => Set<RoomTypeAmenity>();
     public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<RoomMaintenance> RoomMaintenances => Set<RoomMaintenance>();
     public DbSet<RoomPrice> RoomPrices => Set<RoomPrice>();
     public DbSet<RoomInventoryAsset> RoomInventoryAssets => Set<RoomInventoryAsset>();
     public DbSet<RoomGalleryImage> RoomGalleryImages => Set<RoomGalleryImage>();
@@ -144,6 +147,35 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             .HasForeignKey(x => x.StayId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ServiceUsage>().HasOne(x => x.ServiceItem).WithMany()
             .HasForeignKey(x => x.ServiceItemId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Invoice>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.InvoiceCode).IsUnique();
+            entity.HasIndex(x => x.BookingId).IsUnique().HasFilter(
+                Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer"
+                    ? "[BookingId] IS NOT NULL"
+                    : "\"BookingId\" IS NOT NULL");
+            entity.HasOne(x => x.Stay).WithMany().HasForeignKey(x => x.StayId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Booking>().WithMany().HasForeignKey(x => x.BookingId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.HasMany(x => x.Payments).WithOne(x => x.Invoice)
+                .HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.PaymentCode).IsUnique();
+        });
+
+        modelBuilder.Entity<ServiceReview>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasOne(x => x.Stay).WithMany().HasForeignKey(x => x.StayId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
         // ---- Room catalog (Code First) ----
         modelBuilder.Entity<RoomType>(entity =>
         {
@@ -152,12 +184,39 @@ public class HotelDbContext(DbContextOptions<HotelDbContext> options) : DbContex
             entity.HasIndex(x => x.Code).IsUnique();
         });
 
+        modelBuilder.Entity<Amenity>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<RoomTypeAmenity>(entity =>
+        {
+            entity.HasKey(x => new { x.RoomTypeId, x.AmenityId });
+            entity.Property(x => x.Quantity).HasDefaultValue(1);
+            entity.HasOne(x => x.RoomType).WithMany(x => x.RoomTypeAmenities)
+                .HasForeignKey(x => x.RoomTypeId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Amenity).WithMany(x => x.RoomTypeAmenities)
+                .HasForeignKey(x => x.AmenityId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<Room>(entity =>
         {
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.RoomNumber).IsUnique();
             entity.HasOne(x => x.RoomType).WithMany(x => x.Rooms)
                 .HasForeignKey(x => x.RoomTypeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RoomMaintenance>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Cost).HasColumnType("decimal(18,2)");
+            entity.HasIndex(x => new { x.RoomId, x.Status, x.StartedAt });
+            entity.HasOne(x => x.Room).WithMany().HasForeignKey(x => x.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<RoomPrice>(entity =>

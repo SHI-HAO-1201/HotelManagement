@@ -262,6 +262,16 @@ public class StayServiceStore
     {
         var roomNumbers = _bookingStore.GetRoomNumbersUnderMaintenance();
         roomNumbers.UnionWith(_roomMaintenanceStore.GetRoomNumbers());
+        using var db = _dbFactory.CreateDbContext();
+        var persistedRoomNumbers = db.RoomMaintenances.AsNoTracking()
+            .Where(maintenance => maintenance.Status == "Open")
+            .Select(maintenance => maintenance.Room!.RoomNumber)
+            .ToList();
+        foreach (var roomNumber in persistedRoomNumbers)
+        {
+            if (int.TryParse(roomNumber, out var parsedRoomNumber))
+                roomNumbers.Add(parsedRoomNumber);
+        }
         return roomNumbers;
     }
 
